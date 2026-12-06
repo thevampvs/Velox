@@ -1,0 +1,27 @@
+﻿## Build & IDE artifacts
+bin/
+obj/
+Build/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.log
+*.tmp
+*.cache
+
+## Databases & local user data
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
+## Publish / packaging
+TestResults/
+AppPackages/
+BundleArtifacts/
+*.appx
+*.msix
+*.msixbundle
+*.appxupload

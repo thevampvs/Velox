@@ -1,0 +1,433 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="VK_UI3.Views.MainView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:animations="using:VK_UI3.Helpers.Animations"
+    xmlns:controlLyryc="using:VK_UI3.Views.ModalsPages"
+    xmlns:custom="using:VK_UI3.Controllers"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:krotos="using:KrotosNavigationFrame"
+    xmlns:local="using:VK_UI3.Views"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="Transparent"
+    NavigationCacheMode="Enabled"
+    mc:Ignorable="d"
+    AutomationProperties.Name="Главная страница приложения"
+    AutomationProperties.HelpText="Основная страница приложения с навигацией и плеером">
+    <Page.Resources>
+        <ThemeShadow x:Name="SharedShadow" />
+
+        <Storyboard x:Name="ExpandAnimation">
+            <DoubleAnimation
+                Storyboard.TargetName="LyricPage"
+                Storyboard.TargetProperty="Opacity"
+                To="1"
+                Duration="0:0:0.24">
+                <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation
+                Storyboard.TargetName="LyricTransform"
+                Storyboard.TargetProperty="TranslateY"
+                From="46"
+                To="0"
+                Duration="0:0:0.30">
+                <DoubleAnimation.EasingFunction>
+                    <ExponentialEase Exponent="5" EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation
+                Storyboard.TargetName="LyricTransform"
+                Storyboard.TargetProperty="ScaleX"
+                From="0.96"
+                To="1.0"
+                Duration="0:0:0.30">
+                <DoubleAnimation.EasingFunction>
+                    <ExponentialEase Exponent="5" EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation
+                Storyboard.TargetName="LyricTransform"
+                Storyboard.TargetProperty="ScaleY"
+                From="0.96"
+                To="1.0"
+                Duration="0:0:0.30">
+                <DoubleAnimation.EasingFunction>
+                    <ExponentialEase Exponent="5" EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+
+        <Storyboard x:Name="CollapseAnimation">
+            <DoubleAnimation
+                Storyboard.TargetName="LyricPage"
+                Storyboard.TargetProperty="Opacity"
+                To="0"
+                Duration="0:0:0.22">
+                <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation
+                Storyboard.TargetName="LyricTransform"
+                Storyboard.TargetProperty="TranslateY"
+                To="36"
+                Duration="0:0:0.24">
+                <DoubleAnimation.EasingFunction>
+                    <ExponentialEase Exponent="4" EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation
+                Storyboard.TargetName="LyricTransform"
+                Storyboard.TargetProperty="ScaleX"
+                To="0.97"
+                Duration="0:0:0.24">
+                <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation
+                Storyboard.TargetName="LyricTransform"
+                Storyboard.TargetProperty="ScaleY"
+                To="0.97"
+                Duration="0:0:0.24">
+                <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+
+
+        <Storyboard x:Name="ExpandAnimationPlayingList">
+            <DoubleAnimation
+                Storyboard.TargetName="SectionViewPageNowPlayingList"
+                Storyboard.TargetProperty="Opacity"
+                To="1"
+                Duration="0:0:0.24">
+                <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation
+                Storyboard.TargetName="NowPlayingTransform"
+                Storyboard.TargetProperty="TranslateY"
+                From="46"
+                To="0"
+                Duration="0:0:0.30">
+                <DoubleAnimation.EasingFunction>
+                    <ExponentialEase Exponent="5" EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation
+                Storyboard.TargetName="NowPlayingTransform"
+                Storyboard.TargetProperty="ScaleX"
+                From="0.96"
+                To="1.0"
+                Duration="0:0:0.30">
+                <DoubleAnimation.EasingFunction>
+                    <ExponentialEase Exponent="5" EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation
+                Storyboard.TargetName="NowPlayingTransform"
+                Storyboard.TargetProperty="ScaleY"
+                From="0.96"
+                To="1.0"
+                Duration="0:0:0.30">
+                <DoubleAnimation.EasingFunction>
+                    <ExponentialEase Exponent="5" EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+
+        <Storyboard x:Name="CollapseAnimationPlayingList">
+            <DoubleAnimation
+                Storyboard.TargetName="SectionViewPageNowPlayingList"
+                Storyboard.TargetProperty="Opacity"
+                To="0"
+                Duration="0:0:0.22">
+                <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation
+                Storyboard.TargetName="NowPlayingTransform"
+                Storyboard.TargetProperty="TranslateY"
+                To="36"
+                Duration="0:0:0.24">
+                <DoubleAnimation.EasingFunction>
+                    <ExponentialEase Exponent="4" EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation
+                Storyboard.TargetName="NowPlayingTransform"
+                Storyboard.TargetProperty="ScaleX"
+                To="0.97"
+                Duration="0:0:0.24">
+                <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation
+                Storyboard.TargetName="NowPlayingTransform"
+                Storyboard.TargetProperty="ScaleY"
+                To="0.97"
+                Duration="0:0:0.24">
+                <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+
+    </Page.Resources>
+
+
+    <Grid AutomationProperties.Name="Основная сетка приложения" AutomationProperties.HelpText="Основная область компоновки приложения" Background="Transparent">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Фоновое изображение прямо в MainView на всё окно -->
+        <Grid x:Name="MainViewWallpaperContainer" Grid.RowSpan="2" Visibility="Collapsed" IsHitTestVisible="False">
+            <Image x:Name="MainViewWallpaperImage"
+                   Stretch="UniformToFill"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   IsHitTestVisible="False" />
+            <Rectangle x:Name="MainViewWallpaperDimRectangle"
+                       Fill="#171717"
+                       Opacity="0.25"
+                       HorizontalAlignment="Stretch"
+                       VerticalAlignment="Stretch"
+                       IsHitTestVisible="False" />
+        </Grid>
+
+        <!-- Динамическое Ambient-свечение под цвет обложки (по всей площади и в шапке) -->
+        <Grid x:Name="AmbientGlowContainer" Grid.RowSpan="2" Visibility="Collapsed" IsHitTestVisible="False">
+            <Ellipse
+                x:Name="AmbientBlob1"
+                Width="1200"
+                Height="1000"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                RenderTransformOrigin="0.5,0.5"
+                IsHitTestVisible="False">
+                <Ellipse.RenderTransform>
+                    <CompositeTransform x:Name="AmbientBlob1Transform" />
+                </Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse
+                x:Name="AmbientBlob2"
+                Width="1150"
+                Height="950"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                RenderTransformOrigin="0.5,0.5"
+                IsHitTestVisible="False">
+                <Ellipse.RenderTransform>
+                    <CompositeTransform x:Name="AmbientBlob2Transform" />
+                </Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse
+                x:Name="AmbientBlob3"
+                Width="1250"
+                Height="1050"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                RenderTransformOrigin="0.5,0.5"
+                IsHitTestVisible="False">
+                <Ellipse.RenderTransform>
+                    <CompositeTransform x:Name="AmbientBlob3Transform" />
+                </Ellipse.RenderTransform>
+            </Ellipse>
+            <Rectangle
+                x:Name="AmbientWaveRect"
+                VerticalAlignment="Stretch"
+                HorizontalAlignment="Stretch"
+                Visibility="Collapsed"
+                RenderTransformOrigin="0.5,0.5"
+                IsHitTestVisible="False">
+                <Rectangle.RenderTransform>
+                    <CompositeTransform x:Name="AmbientWaveTransform" />
+                </Rectangle.RenderTransform>
+            </Rectangle>
+        </Grid>
+
+        <Grid
+            Grid.Row="0"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            Background="Transparent"
+            AutomationProperties.Name="Область навигации"
+            AutomationProperties.HelpText="Основная область навигации приложения">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+
+            </Grid.RowDefinitions>
+
+            <NavigationView
+                Name="NavWiv"
+                Background="Transparent"
+                Grid.RowSpan="2"
+                Margin="0,0,0,0"
+                HorizontalAlignment="Stretch"
+                IsBackButtonVisible="Collapsed"
+                IsBackEnabled="False"
+                IsPaneOpen="False"
+                IsSettingsVisible="True"
+                ItemInvoked="NavWiv_ItemInvoked"
+                PaneDisplayMode="Auto"
+                AutomationProperties.Name="Навигационное меню"
+                AutomationProperties.HelpText="Основное меню навигации приложения">
+
+                <NavigationView.Resources>
+                    <ResourceDictionary>
+                        <ResourceDictionary.ThemeDictionaries>
+                            <ResourceDictionary x:Key="Default">
+                                <SolidColorBrush x:Key="NavigationViewDefaultContentBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="NavigationViewContentGridBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="NavigationViewCollapsedPaneBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="NavigationViewPaneBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="Transparent" />
+                            </ResourceDictionary>
+                            <ResourceDictionary x:Key="Dark">
+                                <SolidColorBrush x:Key="NavigationViewDefaultContentBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="NavigationViewContentGridBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="NavigationViewCollapsedPaneBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="NavigationViewPaneBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="Transparent" />
+                            </ResourceDictionary>
+                        </ResourceDictionary.ThemeDictionaries>
+                        <SolidColorBrush x:Key="NavigationViewDefaultContentBackground" Color="Transparent" />
+                        <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+                        <SolidColorBrush x:Key="NavigationViewContentGridBackground" Color="Transparent" />
+                        <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="Transparent" />
+                        <SolidColorBrush x:Key="NavigationViewCollapsedPaneBackground" Color="Transparent" />
+                        <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="Transparent" />
+                        <SolidColorBrush x:Key="NavigationViewPaneBackground" Color="Transparent" />
+                        <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="Transparent" />
+                    </ResourceDictionary>
+                </NavigationView.Resources>
+
+                <NavigationView.MenuItems>
+                    <NavigationViewItem Content="Моя музыка" AutomationProperties.Name="Моя музыка" AutomationProperties.HelpText="Перейти к моей музыке">
+                        <NavigationViewItem.Icon>
+                            <FontIcon Glyph="&#xEC4F;" AutomationProperties.Name="Иконка музыки" AutomationProperties.HelpText="Иконка раздела музыки" />
+                        </NavigationViewItem.Icon>
+                    </NavigationViewItem>
+
+
+                    <NavigationViewItem Content="Мои плейлисты" AutomationProperties.Name="Мои плейлисты" AutomationProperties.HelpText="Перейти к моим плейлистам">
+                        <NavigationViewItem.Icon>
+                            <FontIcon Glyph="&#xE93C;" AutomationProperties.Name="Иконка плейлиста" AutomationProperties.HelpText="Иконка раздела плейлистов" />
+                        </NavigationViewItem.Icon>
+                    </NavigationViewItem>
+
+                    <NavigationViewItem Content="Музыка друзей" AutomationProperties.Name="Музыка друзей" AutomationProperties.HelpText="Перейти к музыке друзей">
+                        <NavigationViewItem.Icon>
+                            <FontIcon Glyph="&#xE716;" AutomationProperties.Name="Иконка друзей" AutomationProperties.HelpText="Иконка раздела друзей" />
+                        </NavigationViewItem.Icon>
+                    </NavigationViewItem>
+
+                    <NavigationViewItem Content="Для Вас" AutomationProperties.Name="Для Вас" AutomationProperties.HelpText="Перейти к рекомендациям">
+                        <NavigationViewItem.Icon>
+                            <FontIcon Glyph="&#xEC32;" AutomationProperties.Name="Иконка рекомендаций" AutomationProperties.HelpText="Иконка раздела рекомендаций" />
+                        </NavigationViewItem.Icon>
+                    </NavigationViewItem>
+
+                    <NavigationViewItem Content="Статистика" AutomationProperties.Name="Статистика" AutomationProperties.HelpText="Статистика прослушивания музыки">
+                        <NavigationViewItem.Icon>
+                            <FontIcon Glyph="&#xE9D9;" AutomationProperties.Name="Иконка статистики" AutomationProperties.HelpText="Иконка раздела статистики" />
+                        </NavigationViewItem.Icon>
+                    </NavigationViewItem>
+
+                    <NavigationViewItem Content="Подборки и кеш" AutomationProperties.Name="Подборки и кеш" AutomationProperties.HelpText="Умные подборки и оффлайн-кеш треков">
+                        <NavigationViewItem.Icon>
+                            <FontIcon Glyph="&#xE896;" AutomationProperties.Name="Иконка подборок и кеша" AutomationProperties.HelpText="Иконка раздела подборок и кеша" />
+                        </NavigationViewItem.Icon>
+                    </NavigationViewItem>
+
+                    <NavigationViewItemSeparator />
+                    <NavigationViewItemHeader />
+
+                </NavigationView.MenuItems>
+                <Grid
+                    x:Name="MainGridLir"
+                    Background="Transparent"
+                    Margin="0"
+                    PointerEntered="ListViewItem_PointerEntered"
+                    AutomationProperties.Name="Основная область содержимого"
+                    AutomationProperties.HelpText="Основная область отображения содержимого приложения">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <animations:AnimatedSearch
+                        x:Name="Search"
+                        Grid.Row="0"
+                        Margin="0"
+                        OriginalHeight="54"
+                        Visibility="Collapsed"
+                        AutomationProperties.Name="Панель поиска"
+                        AutomationProperties.HelpText="Панель для поиска музыки и контента" />
+                    <krotos:NavigateFrame x:Name="ContentFrame" Grid.Row="1" Background="Transparent" AutomationProperties.Name="Фрейм содержимого" AutomationProperties.HelpText="Область отображения основного содержимого" />
+                </Grid>
+            </NavigationView>
+            <controlLyryc:LyricsPage
+                x:Name="LyricPage"
+                Grid.Row="3"
+                VerticalAlignment="Stretch"
+                Background="{ThemeResource SystemControlAltHighAcrylicElementBrush}"
+                Opacity="0"
+                RenderTransformOrigin="0.5,0.5"
+                Visibility="Collapsed"
+                AutomationProperties.Name="Страница текстов песен"
+                AutomationProperties.HelpText="Отображает тексты песен для текущего трека">
+                <controlLyryc:LyricsPage.RenderTransform>
+                    <CompositeTransform x:Name="LyricTransform" />
+                </controlLyryc:LyricsPage.RenderTransform>
+            </controlLyryc:LyricsPage>
+            <controlLyryc:EqualizerControl
+                x:Name="EqualizerControlPage"
+                Grid.Row="3"
+                VerticalAlignment="Stretch"
+                Background="{ThemeResource SystemControlAltHighAcrylicElementBrush}"
+                Opacity="0"
+                Visibility="Collapsed"
+                AutomationProperties.Name="Эквалайзер"
+                AutomationProperties.HelpText="Настройка звуковых параметров воспроизведения" />
+            <Frame
+                x:Name="SectionViewPageNowPlayingList"
+                Grid.Row="3"
+                VerticalAlignment="Stretch"
+                Background="{ThemeResource SystemControlAltHighAcrylicElementBrush}"
+                Opacity="0"
+                RenderTransformOrigin="0.5,0.5"
+                Visibility="Collapsed"
+                AutomationProperties.Name="Список воспроизведения"
+                AutomationProperties.HelpText="Отображает список треков в текущем плейлисте">
+                <Frame.RenderTransform>
+                    <CompositeTransform x:Name="NowPlayingTransform" />
+                </Frame.RenderTransform>
+            </Frame>
+        </Grid>
+        <Frame
+            Grid.Row="1"
+            Background="Transparent"
+            VerticalAlignment="Bottom"
+            BorderThickness="0"
+            AutomationProperties.Name="Плеер"
+            AutomationProperties.HelpText="Основной музыкальный плеер приложения">
+            <custom:AudioPlayer Margin="0,0,0,0" AutomationProperties.Name="Аудио плеер" AutomationProperties.HelpText="Компонент управления воспроизведением музыки" />
+        </Frame>
+    </Grid>
+</Page>

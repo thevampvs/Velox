@@ -1,0 +1,444 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="VK_UI3.Views.StatisticsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:VK_UI3.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="Transparent"
+    mc:Ignorable="d">
+
+    <Page.Resources>
+        <controls:AudioControlFlyOut x:Name="TrackContextFlyout" />
+        <!-- Стили для карточек статистики -->
+        <Style x:Key="StatCardBorderStyle" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16" />
+        </Style>
+
+        <Style x:Key="TopPodiumBorderStyle" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+    </Page.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="28,20,28,40" Spacing="24">
+
+            <!-- Верхняя панель: Заголовок и выбор периода -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock
+                        FontFamily="{StaticResource VKSansBold}"
+                        FontSize="26"
+                        Text="Статистика прослушивания" />
+                    <TextBlock
+                        FontSize="13"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="Ваш персональный музыкальный чарт в реальном времени" />
+                </StackPanel>
+
+                <!-- Выбор периода и сброс -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <ComboBox
+                        x:Name="PeriodComboBox"
+                        SelectedIndex="0"
+                        Width="140"
+                        SelectionChanged="PeriodComboBox_SelectionChanged">
+                        <ComboBoxItem Content="Всё время" Tag="AllTime" />
+                        <ComboBoxItem Content="За месяц" Tag="Month" />
+                        <ComboBoxItem Content="За неделю" Tag="Week" />
+                        <ComboBoxItem Content="Сегодня" Tag="Today" />
+                    </ComboBox>
+
+                    <Button
+                        x:Name="RefreshButton"
+                        Click="RefreshButton_Click"
+                        ToolTipService.ToolTip="Обновить статистику"
+                        Padding="8">
+                        <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                    </Button>
+
+                    <Button
+                        x:Name="ClearButton"
+                        ToolTipService.ToolTip="Очистить историю прослушиваний"
+                        Padding="8">
+                        <FontIcon Glyph="&#xE74D;" FontSize="14" Foreground="#FF6B6B" />
+                        <Button.Flyout>
+                            <Flyout>
+                                <StackPanel Spacing="12" Width="220">
+                                    <TextBlock
+                                        FontWeight="SemiBold"
+                                        Text="Сбросить всю статистику?"
+                                        TextWrapping="Wrap" />
+                                    <TextBlock
+                                        FontSize="12"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="Все накопленные данные о времени и треках будут удалены."
+                                        TextWrapping="Wrap" />
+                                    <Button
+                                        Content="Да, сбросить"
+                                        Background="#D93838"
+                                        Foreground="White"
+                                        HorizontalAlignment="Stretch"
+                                        Click="ConfirmClear_Click" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- 4 Главные сводные карточки -->
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Карточка 1: Общее время -->
+                <Border Grid.Column="0" Style="{StaticResource StatCardBorderStyle}">
+                    <StackPanel Spacing="8">
+                        <Grid>
+                            <FontIcon Glyph="&#xE823;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" HorizontalAlignment="Left" />
+                            <TextBlock Text="ВРЕМЯ" FontSize="11" FontWeight="Bold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <TextBlock
+                            x:Name="TotalTimeTextBlock"
+                            FontSize="22"
+                            FontFamily="{StaticResource VKSansBold}"
+                            Text="0 мин" />
+                        <TextBlock
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="Проведено за музыкой" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Карточка 2: Треков в чарте -->
+                <Border Grid.Column="1" Style="{StaticResource StatCardBorderStyle}">
+                    <StackPanel Spacing="8">
+                        <Grid>
+                            <FontIcon Glyph="&#xEC4F;" FontSize="18" Foreground="#4CC2FF" HorizontalAlignment="Left" />
+                            <TextBlock Text="ТРЕКИ" FontSize="11" FontWeight="Bold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <TextBlock
+                            x:Name="TotalTracksTextBlock"
+                            FontSize="22"
+                            FontFamily="{StaticResource VKSansBold}"
+                            Text="0" />
+                        <TextBlock
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="Уникальных треков" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Карточка 3: Уникальных артистов -->
+                <Border Grid.Column="2" Style="{StaticResource StatCardBorderStyle}">
+                    <StackPanel Spacing="8">
+                        <Grid>
+                            <FontIcon Glyph="&#xE77B;" FontSize="18" Foreground="#B146C2" HorizontalAlignment="Left" />
+                            <TextBlock Text="АРТИСТЫ" FontSize="11" FontWeight="Bold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <TextBlock
+                            x:Name="TotalArtistsTextBlock"
+                            FontSize="22"
+                            FontFamily="{StaticResource VKSansBold}"
+                            Text="0" />
+                        <TextBlock
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="Любимых исполнителей" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Карточка 4: Главный трек (#1) -->
+                <Border
+                    x:Name="TopTrackCard"
+                    Grid.Column="3"
+                    Style="{StaticResource StatCardBorderStyle}"
+                    RenderTransformOrigin="0.5,0.5"
+                    PointerEntered="StatCard_PointerEntered"
+                    PointerExited="StatCard_PointerExited"
+                    PointerPressed="StatCard_PointerPressed"
+                    PointerReleased="StatCard_PointerReleased"
+                    Tapped="TopTrackCard_Tapped"
+                    RightTapped="TopTrackCard_RightTapped">
+                    <Border.RenderTransform>
+                        <CompositeTransform x:Name="TopTrackCardTransform" />
+                    </Border.RenderTransform>
+                    <StackPanel Spacing="8">
+                        <Grid>
+                            <FontIcon Glyph="&#xE735;" FontSize="18" Foreground="#FFD700" HorizontalAlignment="Left" />
+                            <TextBlock Text="ХИТ №1" FontSize="11" FontWeight="Bold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <TextBlock
+                            x:Name="TopTrackTitleTextBlock"
+                            FontSize="15"
+                            FontFamily="{StaticResource VKSansBold}"
+                            Text="Пока нет треков"
+                            MaxLines="1"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            x:Name="TopTrackArtistTextBlock"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="Включите любимую песню"
+                            MaxLines="1"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Основной контент: Две колонки (Топ треков + Топ артистов) -->
+            <Grid ColumnSpacing="20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.5*" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Левая колонка: Топ треков -->
+                <Border Grid.Column="0" Style="{StaticResource StatCardBorderStyle}">
+                    <StackPanel Spacing="14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <FontIcon Glyph="&#xE8D6;" FontSize="18" Foreground="#FFD700" />
+                                <TextBlock
+                                    FontFamily="{StaticResource VKSansBold}"
+                                    FontSize="17"
+                                    Text="Топ треков" />
+                            </StackPanel>
+
+                            <!-- Переключатель лимита (10 / 50 / 100) -->
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                                <TextBlock
+                                    Text="Показать:"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,4,0" />
+                                <ComboBox
+                                    x:Name="LimitTracksComboBox"
+                                    SelectedIndex="2"
+                                    SelectionChanged="LimitTracksComboBox_SelectionChanged"
+                                    Width="95">
+                                    <ComboBoxItem Content="Топ 10" Tag="10" />
+                                    <ComboBoxItem Content="Топ 25" Tag="25" />
+                                    <ComboBoxItem Content="Топ 50" Tag="50" />
+                                    <ComboBoxItem Content="Топ 100" Tag="100" />
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Список треков -->
+                        <ItemsControl x:Name="TracksListView">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border
+                                        Style="{StaticResource TopPodiumBorderStyle}"
+                                        RenderTransformOrigin="0.5,0.5"
+                                        PointerEntered="StatCard_PointerEntered"
+                                        PointerExited="StatCard_PointerExited"
+                                        PointerPressed="StatCard_PointerPressed"
+                                        PointerReleased="StatCard_PointerReleased"
+                                        Tapped="TrackCard_Tapped"
+                                        RightTapped="TrackCard_RightTapped">
+                                        <Border.RenderTransform>
+                                            <CompositeTransform />
+                                        </Border.RenderTransform>
+                                        <Grid ColumnSpacing="12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="32" />
+                                                <ColumnDefinition Width="44" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Место / Номер -->
+                                            <TextBlock
+                                                Grid.Column="0"
+                                                Text="{Binding RankDisplay}"
+                                                FontSize="14"
+                                                FontWeight="Bold"
+                                                Foreground="{Binding RankColorBrush}"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center" />
+
+                                            <!-- Обложка -->
+                                            <Border
+                                                Grid.Column="1"
+                                                Width="44"
+                                                Height="44"
+                                                CornerRadius="6"
+                                                Background="{ThemeResource LayerFillColorDefaultBrush}">
+                                                <Image
+                                                    Source="{Binding ThumbnailUrl}"
+                                                    Stretch="UniformToFill" />
+                                            </Border>
+
+                                            <!-- Название и Исполнитель -->
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock
+                                                    Text="{Binding Title}"
+                                                    FontFamily="{StaticResource VKSansDemiBold}"
+                                                    FontSize="14"
+                                                    MaxLines="1"
+                                                    TextTrimming="CharacterEllipsis" />
+                                                <TextBlock
+                                                    Text="{Binding Artist}"
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    MaxLines="1"
+                                                    TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+
+                                            <!-- Время прослушивания и счетчик -->
+                                            <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
+                                                <TextBlock
+                                                    Text="{Binding FormattedTime}"
+                                                    FontWeight="SemiBold"
+                                                    FontSize="13"
+                                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                    HorizontalAlignment="Right" />
+                                                <TextBlock
+                                                    Text="{Binding FormattedPlays}"
+                                                    FontSize="11"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    HorizontalAlignment="Right" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Пустое состояние для треков -->
+                        <Border
+                            x:Name="EmptyTracksBorder"
+                            Visibility="Collapsed"
+                            Padding="24"
+                            HorizontalAlignment="Center">
+                            <StackPanel Spacing="8" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xEC4F;" FontSize="32" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" />
+                                <TextBlock
+                                    Text="Нет данных за выбранный период"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Правая колонка: Топ артистов -->
+                <Border Grid.Column="1" Style="{StaticResource StatCardBorderStyle}">
+                    <StackPanel Spacing="14">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Glyph="&#xE77B;" FontSize="18" Foreground="#B146C2" />
+                            <TextBlock
+                                FontFamily="{StaticResource VKSansBold}"
+                                FontSize="17"
+                                Text="Топ артистов" />
+                        </StackPanel>
+
+                        <!-- Список артистов -->
+                        <ItemsControl x:Name="ArtistsListView">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border
+                                        Style="{StaticResource TopPodiumBorderStyle}"
+                                        RenderTransformOrigin="0.5,0.5"
+                                        PointerEntered="StatCard_PointerEntered"
+                                        PointerExited="StatCard_PointerExited"
+                                        PointerPressed="StatCard_PointerPressed"
+                                        PointerReleased="StatCard_PointerReleased"
+                                        Tapped="ArtistCard_Tapped">
+                                        <Border.RenderTransform>
+                                            <CompositeTransform />
+                                        </Border.RenderTransform>
+                                        <Grid ColumnSpacing="12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="28" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Номер -->
+                                            <TextBlock
+                                                Grid.Column="0"
+                                                Text="{Binding RankDisplay}"
+                                                FontSize="13"
+                                                FontWeight="Bold"
+                                                Foreground="{Binding RankColorBrush}"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center" />
+
+                                            <!-- Имя исполнителя и количество треков -->
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock
+                                                    Text="{Binding Artist}"
+                                                    FontFamily="{StaticResource VKSansDemiBold}"
+                                                    FontSize="14"
+                                                    MaxLines="1"
+                                                    TextTrimming="CharacterEllipsis" />
+                                                <TextBlock
+                                                    Text="{Binding FormattedTracks}"
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            </StackPanel>
+
+                                            <!-- Время -->
+                                            <TextBlock
+                                                Grid.Column="2"
+                                                Text="{Binding FormattedTime}"
+                                                FontWeight="SemiBold"
+                                                FontSize="13"
+                                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                VerticalAlignment="Center"
+                                                HorizontalAlignment="Right" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Пустое состояние для артистов -->
+                        <Border
+                            x:Name="EmptyArtistsBorder"
+                            Visibility="Collapsed"
+                            Padding="24"
+                            HorizontalAlignment="Center">
+                            <StackPanel Spacing="8" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xE77B;" FontSize="32" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" />
+                                <TextBlock
+                                    Text="Нет данных"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+        </StackPanel>
+    </ScrollViewer>
+</Page>

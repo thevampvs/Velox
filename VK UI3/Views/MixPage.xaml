@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="VK_UI3.Views.MixPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:blocks="using:VK_UI3.Controls.Blocks"
+    xmlns:local="using:VK_UI3.Views"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="Transparent"
+    mc:Ignorable="d"
+    AutomationProperties.Name="Страница микса"
+    AutomationProperties.HelpText="Страница бесконечного микса и персональных рекомендаций">
+
+    <Page.Resources>
+        <local:BlockTemplateSelector x:Key="SectionTemplateSelector" />
+    </Page.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="16,8,16,30" HorizontalAlignment="Stretch">
+            <StackPanel HorizontalAlignment="Stretch" Spacing="16">
+                <blocks:MixControl x:Name="MixControlBlock" HorizontalAlignment="Stretch" Margin="0" />
+                <ItemsControl
+                    x:Name="ListBlocks"
+                    HorizontalAlignment="Stretch"
+                    ItemTemplateSelector="{StaticResource SectionTemplateSelector}"
+                    ItemsSource="{x:Bind Blocks, Mode=OneWay}" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Page>

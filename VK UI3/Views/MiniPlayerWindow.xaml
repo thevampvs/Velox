@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Window
+    x:Class="VK_UI3.Views.MiniPlayerWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Border
+        x:Name="RootBorder"
+        RequestedTheme="Dark"
+        CornerRadius="0"
+        Background="#FF161616"
+        BorderThickness="0"
+        PointerPressed="RootBorder_PointerPressed"
+        PointerMoved="RootBorder_PointerMoved"
+        PointerReleased="RootBorder_PointerReleased"
+        PointerCaptureLost="RootBorder_PointerCaptureLost">
+
+        <Grid Padding="10,8,10,6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Основной ряд: обложка, инфо о треке, контролы -->
+            <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <!-- Обложка -->
+                    <ColumnDefinition Width="Auto" />
+                    <!-- Название и артист -->
+                    <ColumnDefinition Width="*" />
+                    <!-- Кнопки управления -->
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Обложка альбома -->
+                <Grid Grid.Column="0" Width="60" Height="60" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <Border CornerRadius="10" Background="#222222">
+                        <FontIcon Glyph="&#xEC4F;" FontSize="26" Foreground="#666666" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <Border CornerRadius="10">
+                        <Image x:Name="CoverImg" Stretch="UniformToFill" />
+                    </Border>
+                </Grid>
+
+                <!-- Название трека и артист -->
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,6,0">
+                    <TextBlock x:Name="TitleText" Text="Нет трека"
+                               FontSize="13" FontWeight="SemiBold" Foreground="White"
+                               TextTrimming="CharacterEllipsis" MaxLines="1" />
+                    <TextBlock x:Name="ArtistText" Text="—"
+                               FontSize="11" Foreground="#AAFFFFFF"
+                               TextTrimming="CharacterEllipsis" MaxLines="1" Margin="0,2,0,0" />
+                </StackPanel>
+
+                <!-- Правая колонка: верхние кнопки (развернуть/закрыть) и нижние (плей/переключение/лайк) -->
+                <Grid Grid.Column="2" VerticalAlignment="Center">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Верхний угол: Закрыть мини-плеер -->
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4" Margin="0,0,0,4">
+                        <Button x:Name="CloseBtn" Width="22" Height="22" Padding="0"
+                                Background="Transparent" BorderThickness="0"
+                                Click="CloseBtn_Click" ToolTipService.ToolTip="Закрыть мини-плеер">
+                            <FontIcon Glyph="&#xE711;" FontSize="10" Foreground="#AAFFFFFF" />
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Нижний блок кнопок управления треком -->
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="3">
+                        <!-- Лайк -->
+                        <Button x:Name="LikeBtn" Width="26" Height="26" Padding="0"
+                                Background="Transparent" BorderThickness="0"
+                                Click="LikeBtn_Click" ToolTipService.ToolTip="Мне нравится">
+                            <FontIcon x:Name="LikeIcon" Glyph="&#xEB51;" FontSize="12" Foreground="White" />
+                        </Button>
+
+                        <!-- Предыдущий -->
+                        <Button x:Name="PrevBtn" Width="26" Height="26" Padding="0"
+                                Background="Transparent" BorderThickness="0"
+                                Click="PrevBtn_Click" ToolTipService.ToolTip="Предыдущий">
+                            <FontIcon Glyph="&#xE892;" FontSize="12" Foreground="White" />
+                        </Button>
+
+                        <!-- Плей / Пауза -->
+                        <Button x:Name="PlayPauseBtn" Width="30" Height="30" Padding="0"
+                                CornerRadius="15" Background="#33FFFFFF" BorderThickness="0"
+                                Click="PlayPauseBtn_Click" ToolTipService.ToolTip="Воспроизведение / Пауза">
+                            <FontIcon x:Name="PlayPauseIcon" Glyph="&#xE768;" FontSize="13" Foreground="White" />
+                        </Button>
+
+                        <!-- Следующий -->
+                        <Button x:Name="NextBtn" Width="26" Height="26" Padding="0"
+                                Background="Transparent" BorderThickness="0"
+                                Click="NextBtn_Click" ToolTipService.ToolTip="Следующий">
+                            <FontIcon Glyph="&#xE893;" FontSize="12" Foreground="White" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <!-- Тонкая полоска прогресса воспроизведения -->
+            <ProgressBar Grid.Row="1" x:Name="TrackProgress"
+                         Height="2" Minimum="0" Maximum="100" Value="0"
+                         Foreground="{ThemeResource AccentAAFillColorDefaultBrush}"
+                         Background="#22FFFFFF" BorderThickness="0"
+                         Margin="0,4,0,0" IsHitTestVisible="False" />
+        </Grid>
+    </Border>
+</Window>
