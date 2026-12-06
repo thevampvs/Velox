@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>VeloxSetup</AssemblyName>
-    <Version>1.1.2</Version>
+    <Version>1.1.3</Version>
     <ApplicationIcon>..\VK UI3\Assets\icon.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
@@ -15,7 +15,7 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="..\Build\Velox-1.1.2-win-x64.zip" Condition="Exists('..\Build\Velox-1.1.2-win-x64.zip')">
+    <EmbeddedResource Include="..\Build\Velox-1.1.3-win-x64.zip" Condition="Exists('..\Build\Velox-1.1.3-win-x64.zip')">
       <LogicalName>VeloxPayload.zip</LogicalName>
     </EmbeddedResource>
   </ItemGroup>

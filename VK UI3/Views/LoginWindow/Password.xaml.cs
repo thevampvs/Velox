@@ -97,80 +97,10 @@ namespace VK_UI3.Views.LoginWindow
             sumbit();
         }
 
-        private async void TokenLoginFromPasswordButton_Click(object sender, RoutedEventArgs e)
-        {
-            var dialog = new ModalsPages.CustomDialog
-            {
-                Title = "Вход по токену ВКонтакте",
-                PrimaryButtonText = "Войти",
-                CloseButtonText = "Отмена",
-                DefaultButton = ContentDialogButton.Primary,
-                XamlRoot = this.XamlRoot
-            };
-
-            var sp = new StackPanel { Spacing = 12, Width = 380 };
-
-            var tipText = new TextBlock
-            {
-                TextWrapping = TextWrapping.Wrap,
-                FontSize = 13,
-                Opacity = 0.8,
-                Text = "Вы можете войти напрямую по токену VK без ввода пароля и ожидания тайм-аутов. Нажмите кнопку ниже, чтобы открыть страницу авторизации в браузере, скопируйте ссылку из адресной строки и вставьте сюда:"
-            };
-
-            var openBrowserBtn = new Button
-            {
-                Content = "1. Получить токен в браузере",
-                HorizontalAlignment = HorizontalAlignment.Stretch
-            };
-            openBrowserBtn.Click += async (s, args) =>
-            {
-                var oauthUrl = "https://oauth.vk.com/authorize?client_id=6767438&scope=1073737727&redirect_uri=https://oauth.vk.com/blank.html&display=page&response_type=token&revoke=1";
-                await Windows.System.Launcher.LaunchUriAsync(new Uri(oauthUrl));
-            };
-
-            var inputLabel = new TextBlock
-            {
-                Text = "2. Вставьте ссылку или access_token:",
-                FontSize = 13,
-                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
-            };
-
-            var tokenBox = new TextBox
-            {
-                PlaceholderText = "https://oauth.vk.com/blank.html#access_token=... или vk1.a...",
-                HorizontalAlignment = HorizontalAlignment.Stretch
-            };
-
-            sp.Children.Add(tipText);
-            var openInAppBtn = new Button
-{
-    Content = "Войти через окно ВКонтакте (автоматически)",
-    Style = Application.Current.Resources["AccentButtonStyle"] as Style,
-    HorizontalAlignment = HorizontalAlignment.Stretch
-};
-openInAppBtn.Click += async (s, args) =>
-{
-    dialog.Hide();
-    var captured = await VkOAuthDialog.ShowAsync(this.XamlRoot);
-    if (!string.IsNullOrEmpty(captured))
-    {
-        await vk.AuthWithTokenAsync(captured);
-    }
-};
-sp.Children.Add(openInAppBtn);
-sp.Children.Add(openBrowserBtn);
-            sp.Children.Add(inputLabel);
-            sp.Children.Add(tokenBox);
-
-            dialog.Content = sp;
-
-            var result = await dialog.ShowAsync();
-            if (result == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(tokenBox.Text))
-            {
-                await vk.AuthWithTokenAsync(tokenBox.Text);
-            }
-        }
+        private async void TokenLoginFromPasswordButton_Click(object sender, RoutedEventArgs e)
+        {
+            await VkTokenLoginDialog.ShowAsync(this.XamlRoot, token => vk.AuthWithTokenAsync(token));
+        }
 
         private void ShowAnotherVerificationMethodsButton_Click(object sender, RoutedEventArgs e)
         {
