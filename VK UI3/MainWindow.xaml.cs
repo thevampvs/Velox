@@ -1441,9 +1441,9 @@ namespace VK_UI3
         #endregion
 
         #region Updates and Downloads
-        // Укажите владельца и имя репозитория GitHub (например, "username" и "Velox") для автообновлений из Releases
-        private const string GitHubUpdateOwner = "";
-        private const string GitHubUpdateRepo = "";
+        
+        private const string GitHubUpdateOwner = "thevampvs";
+        private const string GitHubUpdateRepo = "Velox";
 
         public async Task<bool> checkUpdate()
         {

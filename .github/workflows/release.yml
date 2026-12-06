@@ -1,0 +1,70 @@
+name: Build & Release Velox
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Тег релиза (например, v1.1.2)'
+        required: true
+        default: 'v1.1.2'
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ github.event.inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $ver = $tag.TrimStart('v', 'V')
+          echo "TAG=$tag" >> $env:GITHUB_OUTPUT
+          echo "VERSION=$ver" >> $env:GITHUB_OUTPUT
+
+      - name: Restore & Build Velox (Unpacked x64)
+        shell: pwsh
+        run: |
+          dotnet restore "VK UI3\VK UI3.csproj" -p:Platform=x64
+          dotnet build "VK UI3\VK UI3.csproj" -c Unpacked -p:Platform=x64 --no-restore
+
+      - name: Package Portable ZIP
+        shell: pwsh
+        run: |
+          $zipPath = "Build\Velox-${{ steps.ver.outputs.VERSION }}-win-x64.zip"
+          if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+          7z a -tzip -mx=5 $zipPath ".\Build\Velox\*"
+
+      - name: Build One-Click Setup EXE
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.ver.outputs.VERSION }}"
+          $zipName = "Velox-$ver-win-x64.zip"
+          # Подменяем имя архива в ресурсе установщика на текущую версию
+          (Get-Content "Installer\VeloxSetup.csproj" -Raw) -replace 'Velox-1\.1\.1-win-x64\.zip', $zipName | Set-Content "Installer\VeloxSetup.csproj"
+          dotnet publish "Installer\VeloxSetup.csproj" -c Release -r win-x64 -o "Build\_setup_out"
+          Copy-Item "Build\_setup_out\VeloxSetup.exe" "Build\Velox-$ver-Setup.exe" -Force
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.TAG }}
+          name: Velox ${{ steps.ver.outputs.VERSION }}
+          generate_release_notes: true
+          files: |
+            Build/Velox-${{ steps.ver.outputs.VERSION }}-Setup.exe
+            Build/Velox-${{ steps.ver.outputs.VERSION }}-win-x64.zip
