@@ -35,7 +35,7 @@ namespace VK_UI3.Services
             {
                 Timeout = TimeSpan.FromSeconds(8)
             };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Velox/1.1.1 (https://github.com/Velox)");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Velox/1.1.2 (https://github.com/Velox)");
             return client;
         }
 

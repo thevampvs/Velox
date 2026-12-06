@@ -48,7 +48,7 @@ namespace VK_UI3.Views.Settings
         public string GetAppVersion()
         {
             var version = Assembly.GetExecutingAssembly().GetName().Version;
-            if (version == null) return "1.1.1";
+            if (version == null) return "1.1.2";
             return version.Revision > 0 
                 ? $"{version.Major}.{version.Minor}.{version.Build}.{version.Revision}"
                 : $"{version.Major}.{version.Minor}.{version.Build}";

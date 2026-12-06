@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
 
-        <AppxPackageVersion>1.1.1</AppxPackageVersion>
-        <Version>1.1.1</Version>
-        <AssemblyVersion>1.1.1.0</AssemblyVersion>
-        <FileVersion>1.1.1.0</FileVersion>
+        <AppxPackageVersion>1.1.2</AppxPackageVersion>
+        <Version>1.1.2</Version>
+        <AssemblyVersion>1.1.2.0</AssemblyVersion>
+        <FileVersion>1.1.2.0</FileVersion>
         <OutputType>WinExe</OutputType>
 		<TargetFramework>net8.0-windows10.0.22621</TargetFramework>
 		<TargetPlatformMinVersion>10.0.22621.0</TargetPlatformMinVersion>
