@@ -49,11 +49,11 @@ namespace VK_UI3.Services
             }
             catch { }
 
-            MediaPlayerService.AudioPlayedChangeEvent += (_, _) =>
+            MediaPlayerService.AudioPlayedChangeEvent += (s, e) =>
             {
                 if (GetAccentMode() == "dynamic")
                 {
-                    _ = UpdateFromCurrentTrackAsync();
+                    _ = UpdateFromCurrentTrackAsync(explicitTrack: s as VK_UI3.Helpers.ExtendedAudio);
                 }
             };
 
@@ -201,6 +201,28 @@ namespace VK_UI3.Services
             NotifyUiPreferencesChanged();
         }
 
+        // Liquid Glass (жидкое стекло) для плеера и карточек
+        public static bool IsLiquidGlassEnabled() =>
+            (SettingsTable.GetSetting("uiLiquidGlassEnabled", "1")?.settingValue ?? "1") == "1";
+
+        public static void SetLiquidGlassEnabled(bool enabled)
+        {
+            SettingsTable.SetSetting("uiLiquidGlassEnabled", enabled ? "1" : "0");
+            NotifyUiPreferencesChanged();
+        }
+
+        public static int GetLiquidGlassIntensity()
+        {
+            var val = SettingsTable.GetSetting("uiLiquidGlassIntensity", "70")?.settingValue;
+            return int.TryParse(val, out int res) ? Math.Clamp(res, 20, 100) : 70;
+        }
+
+        public static void SetLiquidGlassIntensity(int intensity)
+        {
+            SettingsTable.SetSetting("uiLiquidGlassIntensity", Math.Clamp(intensity, 20, 100).ToString());
+            NotifyUiPreferencesChanged();
+        }
+
         // Полноэкранный плеер: 3D параллакс обложки + бас-свечение
         public static bool IsFullScreenParallaxEnabled() =>
             (SettingsTable.GetSetting("fsParallaxEnabled", "1")?.settingValue ?? "1") == "1";
@@ -263,6 +285,16 @@ namespace VK_UI3.Services
             NotifyUiPreferencesChanged();
         }
 
+        // Полноэкранный плеер: эффект обложки под бит (off | pulse | stretch)
+        public static string GetFullScreenCoverBeatStyle() =>
+            SettingsTable.GetSetting("fsCoverBeatStyle", "pulse")?.settingValue ?? "pulse";
+
+        public static void SetFullScreenCoverBeatStyle(string style)
+        {
+            SettingsTable.SetSetting("fsCoverBeatStyle", style);
+            NotifyUiPreferencesChanged();
+        }
+
         public static Color ShiftHue(Color c, double hueDeltaNormalized, double satBoost = 1.0, double lightOffset = 0.0)
         {
             RgbToHsl(c.R, c.G, c.B, out double h, out double s, out double l);
@@ -305,7 +337,7 @@ namespace VK_UI3.Services
             }
         }
 
-        public static async Task UpdateFromCurrentTrackAsync(bool forceRecompute = false)
+        public static async Task UpdateFromCurrentTrackAsync(bool forceRecompute = false, VK_UI3.Helpers.ExtendedAudio explicitTrack = null)
         {
             _cts?.Cancel();
             _cts = new CancellationTokenSource();
@@ -313,7 +345,7 @@ namespace VK_UI3.Services
 
             try
             {
-                var track = MediaPlayerService.PlayingTrack ?? MediaPlayerService._trackDataThis;
+                var track = explicitTrack ?? MediaPlayerService.PlayingTrack ?? MediaPlayerService._trackDataThis;
                 var audio = track?.audio;
                 if (audio == null) return;
 

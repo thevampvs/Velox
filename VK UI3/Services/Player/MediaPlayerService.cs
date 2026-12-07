@@ -1554,6 +1554,9 @@ namespace VK_UI3.Services
 
                 if (total <= 0) return;
 
+                // Поддерживаем скользящий буфер из 40 треков вперёд (автоматически догружается при переходе во вторую половину окна)
+                _ = ivk.EnsureUpcomingBufferAsync(VK_UI3.VKs.IVK.IVKGetAudio.ShuffleRollingWindowSize, forceFullWindow: false);
+
                 int toPreload = (int)Math.Min(queueDepth, Math.Max(1, total - 1));
                 for (int offset = 1; offset <= toPreload; offset++)
                 {
@@ -1571,7 +1574,7 @@ namespace VK_UI3.Services
                     }
                     else if (realIdx >= 0)
                     {
-                        track = await ivk.GetTrackPlayAsync(realIdx);
+                        track = await ivk.GetTrackPlayAsync(realIdx, prinud: true);
                     }
 
                     if (token.IsCancellationRequested || iVKGetAudio != ivk) return;

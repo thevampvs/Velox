@@ -88,7 +88,6 @@ namespace VK_UI3.Views.Settings
                 };
                 _styleComboBox.Items.Add("Столбики (по умолчанию)");
                 _styleComboBox.Items.Add("Зеркальная волна");
-                _styleComboBox.Items.Add("Пульс обложки");
                 _styleComboBox.SelectionChanged += StyleComboBox_SelectionChanged;
 
                 _stylePanel.Children.Add(styleLabel);
@@ -115,7 +114,7 @@ namespace VK_UI3.Views.Settings
                 _colorComboBox.SelectedIndex = colorSetting == "1" ? 1 : 0;
 
                 if (int.TryParse(SettingsTable.GetSetting("fullScreenVisualizerStyle", "0")?.settingValue, out int styleIdx) &&
-                    styleIdx >= 0 && styleIdx <= 2)
+                    styleIdx >= 0 && styleIdx <= 1)
                 {
                     _styleComboBox.SelectedIndex = styleIdx;
                 }

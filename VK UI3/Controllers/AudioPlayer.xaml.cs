@@ -244,6 +244,8 @@ namespace VK_UI3.Controllers
                     SliderTrack.CornerRadius = new CornerRadius(effectiveCorner);
                 }
 
+                ApplyLiquidGlass(effectiveCorner);
+
                 if (ProgressClipBorder != null)
                 {
                     ProgressClipBorder.CornerRadius = new CornerRadius(effectiveCorner);
@@ -935,6 +937,85 @@ namespace VK_UI3.Controllers
             ArtistTranslate.X = 0;
         }
 
+        private void ApplyLiquidGlass(int effectiveCorner, Windows.Foundation.Point? spotlightPos = null)
+        {
+            if (LiquidGlassOverlay == null && SliderLiquidGlassOverlay == null) return;
+            bool enabled = DynamicAccentService.IsLiquidGlassEnabled();
+            if (!enabled)
+            {
+                if (LiquidGlassOverlay != null) LiquidGlassOverlay.Visibility = Visibility.Collapsed;
+                if (SliderLiquidGlassOverlay != null) SliderLiquidGlassOverlay.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            double k = DynamicAccentService.GetLiquidGlassIntensity() / 100.0;
+            var accent = DynamicAccentService.CurrentAccentColor;
+            bool useAccentTint = DynamicAccentService.GetAccentMode() != "system";
+            var tint = useAccentTint
+                ? DynamicAccentService.BlendWithWhite(accent, 0.42)
+                : Windows.UI.Color.FromArgb(255, 255, 255, 255);
+            var deepTint = useAccentTint
+                ? accent
+                : Windows.UI.Color.FromArgb(255, 255, 255, 255);
+
+            byte topRim = (byte)Math.Clamp((int)(135 * k), 22, 185);
+            byte midRim = (byte)Math.Clamp((int)(28 * k), 6, 65);
+            byte botRim = (byte)Math.Clamp((int)(64 * k), 12, 105);
+
+            var rimBrush = new LinearGradientBrush
+            {
+                StartPoint = new Windows.Foundation.Point(0, 0),
+                EndPoint = new Windows.Foundation.Point(0, 1)
+            };
+            rimBrush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(topRim, tint.R, tint.G, tint.B), Offset = 0.0 });
+            rimBrush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(midRim, deepTint.R, deepTint.G, deepTint.B), Offset = 0.45 });
+            rimBrush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(botRim, tint.R, tint.G, tint.B), Offset = 1.0 });
+
+            Brush surfaceSheen;
+            if (spotlightPos.HasValue)
+            {
+                var rad = new RadialGradientBrush
+                {
+                    Center = spotlightPos.Value,
+                    GradientOrigin = spotlightPos.Value,
+                    RadiusX = 0.38,
+                    RadiusY = 1.2
+                };
+                rad.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb((byte)Math.Clamp((int)(88 * k), 16, 135), tint.R, tint.G, tint.B), Offset = 0.0 });
+                rad.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb((byte)Math.Clamp((int)(34 * k), 6, 58), deepTint.R, deepTint.G, deepTint.B), Offset = 0.52 });
+                rad.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, deepTint.R, deepTint.G, deepTint.B), Offset = 1.0 });
+                surfaceSheen = rad;
+            }
+            else
+            {
+                var lin = new LinearGradientBrush
+                {
+                    StartPoint = new Windows.Foundation.Point(0, 0),
+                    EndPoint = new Windows.Foundation.Point(0, 1)
+                };
+                lin.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb((byte)Math.Clamp((int)(46 * k), 8, 82), tint.R, tint.G, tint.B), Offset = 0.0 });
+                lin.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb((byte)Math.Clamp((int)(10 * k), 2, 22), deepTint.R, deepTint.G, deepTint.B), Offset = 0.50 });
+                lin.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb((byte)Math.Clamp((int)(20 * k), 4, 38), tint.R, tint.G, tint.B), Offset = 1.0 });
+                surfaceSheen = lin;
+            }
+
+            if (LiquidGlassOverlay != null)
+            {
+                LiquidGlassOverlay.Visibility = Visibility.Visible;
+                LiquidGlassOverlay.CornerRadius = new CornerRadius(effectiveCorner);
+                LiquidGlassOverlay.BorderBrush = rimBrush;
+                LiquidGlassOverlay.Background = surfaceSheen;
+            }
+
+            if (SliderLiquidGlassOverlay != null && !spotlightPos.HasValue)
+            {
+                SliderLiquidGlassOverlay.Visibility = Visibility.Visible;
+                SliderLiquidGlassOverlay.CornerRadius = new CornerRadius(effectiveCorner);
+                SliderLiquidGlassOverlay.BorderBrush = rimBrush;
+                SliderLiquidGlassOverlay.Background = surfaceSheen;
+            }
+        }
+
         private async void Page_PointerEntered(object sender, PointerRoutedEventArgs e)
         {
             isPointerOver = true;
@@ -944,9 +1025,25 @@ namespace VK_UI3.Controllers
             _ = StartArtistMarqueeIfNeeded();
         }
 
+        private void Page_PointerMoved(object sender, PointerRoutedEventArgs e)
+        {
+            if (RootGrid == null || !DynamicAccentService.IsLiquidGlassEnabled()) return;
+            var pt = e.GetCurrentPoint(RootGrid).Position;
+            double w = Math.Max(1.0, RootGrid.ActualWidth);
+            double h = Math.Max(1.0, RootGrid.ActualHeight);
+            var norm = new Windows.Foundation.Point(Math.Clamp(pt.X / w, 0.0, 1.0), Math.Clamp(pt.Y / h, 0.0, 1.0));
+            int effectiveCorner = Math.Max(6, DynamicAccentService.GetCornerRadiusPixels());
+            ApplyLiquidGlass(effectiveCorner, norm);
+        }
+
         private void Page_PointerExited(object sender, PointerRoutedEventArgs e)
         {
             isPointerOver = false;
+            if (DynamicAccentService.IsLiquidGlassEnabled())
+            {
+                int effectiveCorner = Math.Max(6, DynamicAccentService.GetCornerRadiusPixels());
+                ApplyLiquidGlass(effectiveCorner, null);
+            }
             if (isManualChange)
             {
                 isManualChange = false;

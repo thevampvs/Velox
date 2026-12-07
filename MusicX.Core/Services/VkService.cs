@@ -845,6 +845,78 @@ namespace MusicX.Core.Services
 
         }
 
+        /// <summary>
+        /// Пакетно получает треки по списку смещений через VK execute (до 20 запросов за 1 HTTP-вызов).
+        /// </summary>
+        public async Task<Dictionary<long, MusicX.Core.Models.Audio>> AudioGetOffsetsBatchAsync(
+            long? playlistId, long? ownerId, string? accessKey, IReadOnlyList<long> offsets)
+        {
+            var result = new Dictionary<long, MusicX.Core.Models.Audio>();
+            var distinct = offsets?.Where(o => o >= 0).Distinct().ToList() ?? new List<long>();
+            if (distinct.Count == 0) return result;
+
+            const int chunkSize = 20;
+            for (int start = 0; start < distinct.Count; start += chunkSize)
+            {
+                var chunk = distinct.Skip(start).Take(chunkSize).ToList();
+                try
+                {
+                    var sb = new StringBuilder();
+                    sb.Append("var r=[];var a;");
+                    foreach (var off in chunk)
+                    {
+                        sb.Append("a=API.audio.get({");
+                        if (playlistId != null) sb.Append($"\"playlist_id\":{playlistId.Value},");
+                        if (ownerId != null) sb.Append($"\"owner_id\":{ownerId.Value},");
+                        if (!string.IsNullOrEmpty(accessKey)) sb.Append($"\"access_key\":{JsonConvert.ToString(accessKey)},");
+                        sb.Append($"\"offset\":{off},\"count\":1}}).items;");
+                        sb.Append("if(a&&a.length>0){r.push(a[0]);}else{r.push(null);}");
+                    }
+                    sb.Append("return r;");
+
+                    var parameters = new VkParameters { { "code", sb.ToString() } };
+                    var json = await apiInvoke.InvokeAsync("execute", parameters);
+                    var token = JToken.Parse(json);
+                    var arr = (token as JArray) ?? (token["response"] as JArray);
+
+                    for (int i = 0; i < chunk.Count && arr != null && i < arr.Count; i++)
+                    {
+                        if (arr[i] != null && arr[i]!.Type == JTokenType.Object)
+                        {
+                            var audio = arr[i]!.ToObject<MusicX.Core.Models.Audio>();
+                            if (audio != null)
+                            {
+                                result[chunk[i]] = audio;
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    logger.Warn($"AudioGetOffsetsBatchAsync execute fallback: {ex.Message}");
+                    using var sem = new SemaphoreSlim(4);
+                    var tasks = chunk.Select(async off =>
+                    {
+                        await sem.WaitAsync();
+                        try
+                        {
+                            var resp = await AudioGetAsync(playlistId, ownerId, accessKey, off, 1);
+                            var item = resp?.Items?.FirstOrDefault();
+                            if (item != null)
+                            {
+                                lock (result) result[off] = item;
+                            }
+                        }
+                        catch { }
+                        finally { sem.Release(); }
+                    }).ToArray();
+                    await Task.WhenAll(tasks);
+                }
+            }
+
+            return result;
+        }
+
         public async Task<ResponseData> ReplaceBlockAsync(string replaceId)
         {
             try

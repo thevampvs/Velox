@@ -142,7 +142,7 @@
 							<Image x:Name="ImageThumb" Opacity="0" AutomationProperties.Name="Обложка трека" />
 						</Grid>
 
-						<!-- 5-полосный мини-эквалайзер активного трека (GPU ScaleY без layout-перерасчетов) -->
+						<!-- 4-полосный мини-эквалайзер активного трека (GPU ScaleY без layout-перерасчетов) -->
 						<Grid x:Name="PlayingEqOverlay" Background="#88000000" Visibility="Collapsed" Opacity="1">
 							<Grid.Resources>
 								<Storyboard x:Name="EqStoryboard" RepeatBehavior="Forever" AutoReverse="True">
@@ -158,9 +158,6 @@
 									<DoubleAnimation Storyboard.TargetName="EqScale4" Storyboard.TargetProperty="ScaleY" From="0.95" To="0.32" Duration="0:0:0.29">
 										<DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut" /></DoubleAnimation.EasingFunction>
 									</DoubleAnimation>
-									<DoubleAnimation Storyboard.TargetName="EqScale5" Storyboard.TargetProperty="ScaleY" From="0.26" To="0.84" Duration="0:0:0.36">
-										<DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut" /></DoubleAnimation.EasingFunction>
-									</DoubleAnimation>
 								</Storyboard>
 								<Storyboard x:Name="FadeInEqStoryboard">
 									<DoubleAnimation Storyboard.TargetName="PlayingEqOverlay" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16">
@@ -173,21 +170,18 @@
 									</DoubleAnimation>
 								</Storyboard>
 							</Grid.Resources>
-							<StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="2.5" Height="22">
-								<Border x:Name="EqBar1" Width="2.5" Height="18" VerticalAlignment="Bottom" CornerRadius="1.25" Background="{ThemeResource AccentAAFillColorDefaultBrush}" RenderTransformOrigin="0.5,1">
+							<StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="3" Height="22">
+								<Border x:Name="EqBar1" Width="3" Height="18" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{ThemeResource AccentAAFillColorDefaultBrush}" RenderTransformOrigin="0.5,1">
 									<Border.RenderTransform><ScaleTransform x:Name="EqScale1" ScaleY="0.5" /></Border.RenderTransform>
 								</Border>
-								<Border x:Name="EqBar2" Width="2.5" Height="18" VerticalAlignment="Bottom" CornerRadius="1.25" Background="{ThemeResource AccentAAFillColorDefaultBrush}" RenderTransformOrigin="0.5,1">
+								<Border x:Name="EqBar2" Width="3" Height="18" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{ThemeResource AccentAAFillColorDefaultBrush}" RenderTransformOrigin="0.5,1">
 									<Border.RenderTransform><ScaleTransform x:Name="EqScale2" ScaleY="0.8" /></Border.RenderTransform>
 								</Border>
-								<Border x:Name="EqBar3" Width="2.5" Height="18" VerticalAlignment="Bottom" CornerRadius="1.25" Background="{ThemeResource AccentAAFillColorDefaultBrush}" RenderTransformOrigin="0.5,1">
+								<Border x:Name="EqBar3" Width="3" Height="18" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{ThemeResource AccentAAFillColorDefaultBrush}" RenderTransformOrigin="0.5,1">
 									<Border.RenderTransform><ScaleTransform x:Name="EqScale3" ScaleY="0.4" /></Border.RenderTransform>
 								</Border>
-								<Border x:Name="EqBar4" Width="2.5" Height="18" VerticalAlignment="Bottom" CornerRadius="1.25" Background="{ThemeResource AccentAAFillColorDefaultBrush}" RenderTransformOrigin="0.5,1">
+								<Border x:Name="EqBar4" Width="3" Height="18" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{ThemeResource AccentAAFillColorDefaultBrush}" RenderTransformOrigin="0.5,1">
 									<Border.RenderTransform><ScaleTransform x:Name="EqScale4" ScaleY="0.7" /></Border.RenderTransform>
-								</Border>
-								<Border x:Name="EqBar5" Width="2.5" Height="18" VerticalAlignment="Bottom" CornerRadius="1.25" Background="{ThemeResource AccentAAFillColorDefaultBrush}" RenderTransformOrigin="0.5,1">
-									<Border.RenderTransform><ScaleTransform x:Name="EqScale5" ScaleY="0.35" /></Border.RenderTransform>
 								</Border>
 							</StackPanel>
 						</Grid>

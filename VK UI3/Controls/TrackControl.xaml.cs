@@ -84,6 +84,10 @@ namespace VK_UI3.Controls
             entered = false;
             modifierCheckTimer?.Stop();
             Services.DynamicAccentService.UiPreferencesChanged -= OnUiPreferencesChanged;
+            if (Services.MediaPlayerService.MediaPlayer != null)
+            {
+                Services.MediaPlayerService.MediaPlayer.CurrentStateChanged -= MediaPlayer_CurrentStateChanged;
+            }
             if (dataTrack != null)
             {
                 Services.MediaPlayerService.AudioPlayedChangeEvent -= UserAudio_AudioPlayedChangeEvent;
@@ -333,6 +337,54 @@ namespace VK_UI3.Controls
         {
             Services.DynamicAccentService.UiPreferencesChanged -= OnUiPreferencesChanged;
             Services.DynamicAccentService.UiPreferencesChanged += OnUiPreferencesChanged;
+            if (Services.MediaPlayerService.MediaPlayer != null)
+            {
+                Services.MediaPlayerService.MediaPlayer.CurrentStateChanged -= MediaPlayer_CurrentStateChanged;
+                Services.MediaPlayerService.MediaPlayer.CurrentStateChanged += MediaPlayer_CurrentStateChanged;
+            }
+            if (dataTrack != null)
+            {
+                UpdateEqPlaybackState(dataTrack.PlayThis);
+            }
+        }
+
+        private void MediaPlayer_CurrentStateChanged(Windows.Media.Playback.MediaPlayer sender, object args)
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (dataTrack != null)
+                {
+                    UpdateEqPlaybackState(dataTrack.PlayThis);
+                }
+            });
+        }
+
+        private void UpdateEqPlaybackState(bool isThisTrack)
+        {
+            if (PlayingEqOverlay == null) return;
+            if (!isThisTrack)
+            {
+                EqStoryboard?.Stop();
+                PlayingEqOverlay.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            PlayingEqOverlay.Visibility = Visibility.Visible;
+            bool isPlaying = Services.MediaPlayerService.MediaPlayer?.PlaybackSession?.PlaybackState
+                == Windows.Media.Playback.MediaPlaybackState.Playing;
+
+            if (isPlaying)
+            {
+                EqStoryboard?.Begin();
+            }
+            else
+            {
+                EqStoryboard?.Stop();
+                if (EqScale1 != null) EqScale1.ScaleY = 0.25;
+                if (EqScale2 != null) EqScale2.ScaleY = 0.25;
+                if (EqScale3 != null) EqScale3.ScaleY = 0.25;
+                if (EqScale4 != null) EqScale4.ScaleY = 0.25;
+            }
         }
        
         private void UserAudio_AudioPlayedChangeEvent(object sender, EventArgs e)
@@ -380,19 +432,7 @@ namespace VK_UI3.Controls
 
         private void HandleAnimation(bool playThis)
         {
-            if (PlayingEqOverlay != null)
-            {
-                if (playThis)
-                {
-                    PlayingEqOverlay.Visibility = Visibility.Visible;
-                    EqStoryboard?.Begin();
-                }
-                else
-                {
-                    EqStoryboard?.Stop();
-                    PlayingEqOverlay.Visibility = Visibility.Collapsed;
-                }
-            }
+            UpdateEqPlaybackState(playThis);
 
             if (entered)
             {

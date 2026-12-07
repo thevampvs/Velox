@@ -14,6 +14,7 @@
 	Clip="{x:Null}"
 	IsEnabled="True"
 	PointerEntered="Page_PointerEntered"
+	PointerMoved="Page_PointerMoved"
 	PointerExited="Page_PointerExited"
 	Visibility="Collapsed"
 	mc:Ignorable="d">
@@ -110,6 +111,13 @@
 			</Border.Shadow>
 		</Border>
 
+		<Border
+			x:Name="LiquidGlassOverlay"
+			CornerRadius="12"
+			BorderThickness="1"
+			Visibility="Collapsed"
+			IsHitTestVisible="False" />
+
 		<Canvas
 			x:Name="MyCanvas"
 			Height="58"
@@ -155,6 +163,14 @@
 							<ThemeShadow />
 						</Border.Shadow>
 					</Border>
+
+					<Border
+						x:Name="SliderLiquidGlassOverlay"
+						Grid.ColumnSpan="3"
+						CornerRadius="12"
+						BorderThickness="1"
+						Visibility="Collapsed"
+						IsHitTestVisible="False" />
 
 					<TextBlock
 						x:Name="textBlock"

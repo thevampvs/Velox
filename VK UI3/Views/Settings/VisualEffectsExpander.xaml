@@ -97,6 +97,35 @@
 
             <MenuFlyoutSeparator />
 
+            <!-- 1.5. Liquid Glass -->
+            <StackPanel Spacing="8">
+                <ToggleSwitch
+                    x:Name="LiquidGlassToggle"
+                    Header="Эффект «Жидкое стекло» (Liquid Glass)"
+                    OnContent="Включено"
+                    OffContent="Выключено"
+                    Toggled="LiquidGlassToggle_Toggled" />
+
+                <StackPanel x:Name="LiquidGlassIntensityPanel" Spacing="4">
+                    <Grid>
+                        <TextBlock Text="Интенсивность стеклянного блика" />
+                        <TextBlock
+                            x:Name="LiquidGlassIntensityText"
+                            HorizontalAlignment="Right"
+                            Opacity="0.7"
+                            Text="70%" />
+                    </Grid>
+                    <Slider
+                        x:Name="LiquidGlassIntensitySlider"
+                        Minimum="20"
+                        Maximum="100"
+                        StepFrequency="5"
+                        ValueChanged="LiquidGlassIntensitySlider_ValueChanged" />
+                </StackPanel>
+            </StackPanel>
+
+            <MenuFlyoutSeparator />
+
             <!-- 2. Полноэкранный режим: 3D параллакс и бас-свечение -->
             <StackPanel Spacing="8">
                 <TextBlock FontWeight="SemiBold" Text="Полноэкранный плеер: 3D-обложка и бас-подсветка" />
@@ -123,6 +152,18 @@
                         Maximum="18"
                         StepFrequency="1"
                         ValueChanged="ParallaxStrengthSlider_ValueChanged" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Реакция обложки на бит" />
+                    <ComboBox
+                        x:Name="CoverBeatStyleCombo"
+                        HorizontalAlignment="Stretch"
+                        SelectionChanged="CoverBeatStyleCombo_SelectionChanged">
+                        <ComboBoxItem Content="Выключено" Tag="off" />
+                        <ComboBoxItem Content="Пульс обложки + цветная рамка (по умолчанию)" Tag="pulse" />
+                        <ComboBoxItem Content="Жидкое вытягивание в бока + рамка" Tag="stretch" />
+                    </ComboBox>
                 </StackPanel>
 
                 <ToggleSwitch

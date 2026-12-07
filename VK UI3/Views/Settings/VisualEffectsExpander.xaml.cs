@@ -48,6 +48,13 @@ namespace VK_UI3.Views.Settings
 
                     FullScreenAmbientToggle.IsOn = DynamicAccentService.IsFullScreenAmbientEnabled();
 
+                    bool lgOn = DynamicAccentService.IsLiquidGlassEnabled();
+                    LiquidGlassToggle.IsOn = lgOn;
+                    LiquidGlassIntensityPanel.Visibility = lgOn ? Visibility.Visible : Visibility.Collapsed;
+                    int lgInt = DynamicAccentService.GetLiquidGlassIntensity();
+                    LiquidGlassIntensitySlider.Value = lgInt;
+                    LiquidGlassIntensityText.Text = $"{lgInt}%";
+
                     bool parallaxOn = DynamicAccentService.IsFullScreenParallaxEnabled();
                     ParallaxToggle.IsOn = parallaxOn;
                     ParallaxStrengthPanel.Visibility = parallaxOn ? Visibility.Visible : Visibility.Collapsed;
@@ -59,6 +66,14 @@ namespace VK_UI3.Views.Settings
                     bool bassGlowOn = DynamicAccentService.IsFullScreenBassGlowEnabled();
                     BassGlowToggle.IsOn = bassGlowOn;
                     BassGlowIntensityPanel.Visibility = bassGlowOn ? Visibility.Visible : Visibility.Collapsed;
+
+                    string coverBeat = DynamicAccentService.GetFullScreenCoverBeatStyle();
+                    CoverBeatStyleCombo.SelectedIndex = coverBeat switch
+                    {
+                        "off" => 0,
+                        "stretch" => 2,
+                        _ => 1
+                    };
 
                     int bassGlowInt = DynamicAccentService.GetFullScreenBassGlowIntensity();
                     BassGlowIntensitySlider.Value = bassGlowInt;
@@ -128,6 +143,22 @@ namespace VK_UI3.Views.Settings
             DynamicAccentService.SetFullScreenAmbientEnabled(FullScreenAmbientToggle.IsOn);
         }
 
+        private void LiquidGlassToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (_suppressEvents) return;
+            bool on = LiquidGlassToggle.IsOn;
+            LiquidGlassIntensityPanel.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            DynamicAccentService.SetLiquidGlassEnabled(on);
+        }
+
+        private void LiquidGlassIntensitySlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+        {
+            if (_suppressEvents) return;
+            int val = (int)Math.Round(e.NewValue);
+            LiquidGlassIntensityText.Text = $"{val}%";
+            DynamicAccentService.SetLiquidGlassIntensity(val);
+        }
+
         private void ParallaxToggle_Toggled(object sender, RoutedEventArgs e)
         {
             if (_suppressEvents) return;
@@ -142,6 +173,16 @@ namespace VK_UI3.Views.Settings
             int val = (int)Math.Round(e.NewValue);
             ParallaxStrengthText.Text = $"{val}°";
             DynamicAccentService.SetFullScreenParallaxStrength(val);
+        }
+
+        private void CoverBeatStyleCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_suppressEvents) return;
+            if (CoverBeatStyleCombo.SelectedItem is ComboBoxItem item && item.Tag is string style)
+            {
+                DynamicAccentService.SetFullScreenCoverBeatStyle(style);
+                VK_UI3.Views.FullScreenView.fullScreenView?.ApplyVisualizerStyleUi();
+            }
         }
 
         private void BassGlowToggle_Toggled(object sender, RoutedEventArgs e)

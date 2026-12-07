@@ -230,10 +230,18 @@ namespace VK_UI3.Views
             _ = CheckMemberVK();
             ApplyTransparency();
 
+            DynamicAccentService.Initialize(this.DispatcherQueue);
+
             DynamicAccentService.AccentColorChanged -= OnDynamicAccentChanged;
             DynamicAccentService.AccentColorChanged += OnDynamicAccentChanged;
             DynamicAccentService.UiPreferencesChanged -= OnUiPreferencesChanged;
             DynamicAccentService.UiPreferencesChanged += OnUiPreferencesChanged;
+            MediaPlayerService.AudioPlayedChangeEvent -= OnMainQueueTrackOrListUpdated;
+            MediaPlayerService.AudioPlayedChangeEvent += OnMainQueueTrackOrListUpdated;
+            MediaPlayerService.oniVKUpdate -= OnMainQueueTrackOrListUpdated;
+            MediaPlayerService.oniVKUpdate += OnMainQueueTrackOrListUpdated;
+            IVKGetAudio.AnyQueueTracksBatchResolved -= OnMainAnyQueueTracksBatchResolved;
+            IVKGetAudio.AnyQueueTracksBatchResolved += OnMainAnyQueueTracksBatchResolved;
             ApplyAmbientGlowStyle();
         }
 
@@ -463,24 +471,35 @@ namespace VK_UI3.Views
             else if (_ambientStyle == "bass")
             {
                 double bass = 0;
-                if (MediaPlayerService.MediaPlayer?.CurrentState == Windows.Media.Playback.MediaPlayerState.Playing)
+                bool isPlaying = MediaPlayerService.MediaPlayer?.PlaybackSession?.PlaybackState == Windows.Media.Playback.MediaPlaybackState.Playing;
+                if (isPlaying)
                 {
+                    if (!_isAmbientBassStarted)
+                    {
+                        AudioVisualizerService.Start();
+                        _isAmbientBassStarted = true;
+                    }
                     AudioVisualizerService.GetSpectrum(_ambientSpectrum);
-                    for (int i = 0; i < 4; i++) bass += _ambientSpectrum[i];
-                    bass /= 4.0;
+                    double peak = 0;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        bass += _ambientSpectrum[i];
+                        if (_ambientSpectrum[i] > peak) peak = _ambientSpectrum[i];
+                    }
+                    bass = Math.Min(1.0, ((bass / 4.0) * 0.45 + peak * 0.55) * 1.9);
                 }
-                double attack = 1.0 - Math.Exp(-26.0 * dt);
-                double release = 1.0 - Math.Exp(-8.0 * dt);
+                double attack = 1.0 - Math.Exp(-34.0 * dt);
+                double release = 1.0 - Math.Exp(-10.0 * dt);
                 _ambientBassLevel = bass > _ambientBassLevel
                     ? _ambientBassLevel + (bass - _ambientBassLevel) * attack
                     : _ambientBassLevel - (_ambientBassLevel - bass) * release;
 
                 double pulse = Math.Clamp(_ambientBassLevel, 0, 1);
-                AmbientGlowContainer.Opacity = Math.Clamp(0.55 + pulse * 0.45, 0.4, 1.0);
+                AmbientGlowContainer.Opacity = Math.Clamp(0.28 + pulse * 0.72, 0.25, 1.0);
 
                 if (AmbientBlob1Transform != null)
                 {
-                    double s1 = _ambientSize * (0.95 + pulse * 0.45);
+                    double s1 = _ambientSize * (0.78 + pulse * 0.75);
                     AmbientBlob1Transform.ScaleX = s1;
                     AmbientBlob1Transform.ScaleY = s1;
                     AmbientBlob1Transform.TranslateX = -180 + 140 * Math.Sin(t * 0.38);
@@ -488,7 +507,7 @@ namespace VK_UI3.Views
                 }
                 if (AmbientBlob2Transform != null)
                 {
-                    double s2 = _ambientSize * (0.90 + pulse * 0.38);
+                    double s2 = _ambientSize * (0.74 + pulse * 0.68);
                     AmbientBlob2Transform.ScaleX = s2;
                     AmbientBlob2Transform.ScaleY = s2;
                     AmbientBlob2Transform.TranslateX = 180 + 140 * Math.Cos(t * 0.33);
@@ -496,7 +515,7 @@ namespace VK_UI3.Views
                 }
                 if (AmbientBlob3Transform != null)
                 {
-                    double s3 = _ambientSize * (1.0 + pulse * 0.50);
+                    double s3 = _ambientSize * (0.82 + pulse * 0.80);
                     AmbientBlob3Transform.ScaleX = s3;
                     AmbientBlob3Transform.ScaleY = s3;
                     AmbientBlob3Transform.TranslateY = 140;
@@ -1414,8 +1433,6 @@ namespace VK_UI3.Views
             }
             else
             {
-                SectionViewPageNowPlayingList.Content = null;
-                frame.ClearBackStack();
                 CollapseePlayNowPanel();
             }
             PlayNowPanelListCLosed = !PlayNowPanelListCLosed;
@@ -1431,6 +1448,295 @@ namespace VK_UI3.Views
 
         }
 
+        private const int QueueDisplayLimit = IVKGetAudio.ShuffleRollingWindowSize;
+        private int _mainQueueVersion = 0;
+        private List<MainQueueItem> _currentMainQueueItems = new();
+
+        private sealed class MainQueueItem : System.ComponentModel.INotifyPropertyChanged
+        {
+            public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+
+            public long RealIndex { get; init; }
+            public VK_UI3.Helpers.ExtendedAudio Track { get; set; }
+            public bool IsPlaceholder { get; set; }
+            public bool IsCurrent { get; init; }
+            public string IndexDisplay { get; init; } = "";
+            public Microsoft.UI.Xaml.Media.Brush RowBackground { get; init; }
+            public Microsoft.UI.Xaml.Media.Brush HoverRowBackground { get; init; }
+            public Microsoft.UI.Xaml.Media.Brush RowBorderBrush { get; init; }
+            public Microsoft.UI.Xaml.Media.Brush TitleBrush { get; init; }
+
+            private string _title = "";
+            public string Title
+            {
+                get => _title;
+                set { _title = value; PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Title))); }
+            }
+
+            private string _artist = "";
+            public string Artist
+            {
+                get => _artist;
+                set { _artist = value; PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Artist))); }
+            }
+
+            private ImageSource _coverImage;
+            public ImageSource CoverImage
+            {
+                get => _coverImage;
+                set { _coverImage = value; PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(CoverImage))); }
+            }
+
+            private double _rowOpacity = 1.0;
+            public double RowOpacity
+            {
+                get => _rowOpacity;
+                set { _rowOpacity = value; PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(RowOpacity))); }
+            }
+
+            public void ApplyResolvedTrack(VK_UI3.Helpers.ExtendedAudio ext)
+            {
+                Track = ext;
+                IsPlaceholder = false;
+                Title = ext.audio?.Title ?? "Без названия";
+                Artist = ext.audio?.Artist ?? "";
+                CoverImage = CreateMainQueueCover(ext.audio);
+                RowOpacity = 1.0;
+            }
+        }
+
+        private void OnMainAnyQueueTracksBatchResolved(object sender, (IVKGetAudio Source, IReadOnlyDictionary<long, VK_UI3.Helpers.ExtendedAudio> Tracks) args)
+        {
+            if (PlayNowPanelListCLosed || args.Source != VK_UI3.Services.MediaPlayerService.iVKGetAudio) return;
+            this.DispatcherQueue.TryEnqueue(() =>
+            {
+                if (PlayNowPanelListCLosed || _currentMainQueueItems.Count == 0) return;
+                foreach (var item in _currentMainQueueItems)
+                {
+                    if (item.IsPlaceholder && args.Tracks.TryGetValue(item.RealIndex, out var resolved) && resolved != null)
+                    {
+                        item.ApplyResolvedTrack(resolved);
+                    }
+                }
+            });
+        }
+
+        private void OnMainQueueTrackOrListUpdated(object sender, EventArgs e)
+        {
+            if (PlayNowPanelListCLosed) return;
+            this.DispatcherQueue.TryEnqueue(() =>
+            {
+                if (!PlayNowPanelListCLosed && VK_UI3.Services.MediaPlayerService.iVKGetAudio != null)
+                {
+                    NavigatePlayNowQueue(VK_UI3.Services.MediaPlayerService.iVKGetAudio);
+                }
+            });
+        }
+
+        private void CloseNowPlayingQueue_Click(object sender, RoutedEventArgs e)
+        {
+            if (!PlayNowPanelListCLosed)
+            {
+                TogglePlayNowPanel();
+            }
+        }
+
+        private static Border FindMainQueueOverlayByTag(DependencyObject root, string tag)
+        {
+            int count = VisualTreeHelper.GetChildrenCount(root);
+            for (int i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is Border b && Equals(b.Tag, tag))
+                    return b;
+                var nested = FindMainQueueOverlayByTag(child, tag);
+                if (nested != null)
+                    return nested;
+            }
+            return null;
+        }
+
+        private static void AnimateMainQueueRowHover(Border rowBorder, bool hovered, bool isCurrent, Microsoft.UI.Xaml.Media.Brush targetBg)
+        {
+            rowBorder.Background = targetBg;
+
+            if (rowBorder.RenderTransform is TranslateTransform tt)
+            {
+                var sb = new Storyboard();
+                var anim = new DoubleAnimation
+                {
+                    To = hovered ? 5.0 : 0.0,
+                    Duration = TimeSpan.FromMilliseconds(160),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                };
+                Storyboard.SetTarget(anim, tt);
+                Storyboard.SetTargetProperty(anim, "X");
+                sb.Children.Add(anim);
+                sb.Begin();
+            }
+
+            var overlay = FindMainQueueOverlayByTag(rowBorder, "PlayOverlay");
+            if (overlay != null)
+            {
+                if (hovered && overlay.Child is FontIcon icon)
+                {
+                    bool isPlayingCurrent = isCurrent &&
+                        VK_UI3.Services.MediaPlayerService.MediaPlayer?.PlaybackSession?.PlaybackState == Windows.Media.Playback.MediaPlaybackState.Playing;
+                    icon.Glyph = isPlayingCurrent ? "\uE769" : "\uE768";
+                }
+                var sb = new Storyboard();
+                var anim = new DoubleAnimation
+                {
+                    To = hovered ? 0.85 : 0.0,
+                    Duration = TimeSpan.FromMilliseconds(160),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                };
+                Storyboard.SetTarget(anim, overlay);
+                Storyboard.SetTargetProperty(anim, "Opacity");
+                sb.Children.Add(anim);
+                sb.Begin();
+            }
+        }
+
+        private void MainQueueItem_PointerEntered(object sender, PointerRoutedEventArgs e)
+        {
+            if (sender is Border border && border.DataContext is MainQueueItem item)
+            {
+                AnimateMainQueueRowHover(border, true, item.IsCurrent, item.HoverRowBackground);
+            }
+        }
+
+        private void MainQueueItem_PointerExited(object sender, PointerRoutedEventArgs e)
+        {
+            if (sender is Border border && border.DataContext is MainQueueItem item)
+            {
+                AnimateMainQueueRowHover(border, false, item.IsCurrent, item.RowBackground);
+            }
+        }
+
+        private void MainQueueItem_Tapped(object sender, TappedRoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is MainQueueItem item)
+            {
+                if (item.IsCurrent && VK_UI3.Services.MediaPlayerService.MediaPlayer != null)
+                {
+                    var mp = VK_UI3.Services.MediaPlayerService.MediaPlayer;
+                    if (mp.PlaybackSession?.PlaybackState == Windows.Media.Playback.MediaPlaybackState.Playing)
+                        mp.Pause();
+                    else
+                        mp.Play();
+                    return;
+                }
+
+                if (item.Track != null)
+                    VK_UI3.Services.MediaPlayerService.iVKGetAudio?.PlayFromQueueTrack(item.Track);
+                else if (item.RealIndex >= 0)
+                    VK_UI3.Services.MediaPlayerService.iVKGetAudio?.PlayFromQueueRealIndex(item.RealIndex);
+            }
+        }
+
+        private static ImageSource CreateMainQueueCover(VkNet.Model.Attachments.Audio audio)
+        {
+            var thumb = audio?.Album?.Thumb ?? audio?.Thumb;
+            string cover = thumb?.Photo270
+                ?? thumb?.Photo300
+                ?? thumb?.Photo600
+                ?? thumb?.Photo135
+                ?? thumb?.Photo68
+                ?? thumb?.Photo34;
+
+            if (!string.IsNullOrEmpty(cover) && Uri.TryCreate(cover, UriKind.Absolute, out var uri))
+            {
+                return new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(uri) { DecodePixelWidth = 84 };
+            }
+            return null;
+        }
+
+        private void RenderMainQueueSlots(IVKGetAudio src, List<IVKGetAudio.QueueSlot> slots)
+        {
+            if (MainQueueList == null) return;
+
+            var accent = DynamicAccentService.CurrentAccentColor;
+            var items = new List<MainQueueItem>(slots.Count);
+            int currentOffset = 0;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var slot = slots[i];
+                var ext = slot.Track;
+                var audio = ext?.audio;
+                bool isPlaceholder = audio == null;
+                bool isCurrent = slot.RelativeOffset == 0;
+                if (isCurrent) currentOffset = i;
+                bool isPast = slot.RelativeOffset < 0;
+
+                items.Add(new MainQueueItem
+                {
+                    RealIndex = slot.RealIndex,
+                    Track = ext,
+                    IsPlaceholder = isPlaceholder,
+                    IsCurrent = isCurrent,
+                    Title = audio?.Title ?? "Загрузка трека...",
+                    Artist = audio?.Artist ?? $"Трек #{slot.RealIndex + 1}",
+                    CoverImage = audio != null ? CreateMainQueueCover(audio) : null,
+                    RowOpacity = isPlaceholder ? 0.58 : 1.0,
+                    IndexDisplay = isCurrent ? "Сейчас" : (slot.RelativeOffset > 0 ? $"+{slot.RelativeOffset}" : $"{slot.RelativeOffset}"),
+                    RowBackground = new SolidColorBrush(isCurrent
+                        ? Windows.UI.Color.FromArgb(0x2E, accent.R, accent.G, accent.B)
+                        : Windows.UI.Color.FromArgb(isPast ? (byte)0x08 : (byte)0x12, 0xFF, 0xFF, 0xFF)),
+                    HoverRowBackground = new SolidColorBrush(isCurrent
+                        ? Windows.UI.Color.FromArgb(0x4A, (byte)(accent.R * 0.68), (byte)(accent.G * 0.68), (byte)(accent.B * 0.68))
+                        : Windows.UI.Color.FromArgb(0x36, 0x00, 0x00, 0x00)),
+                    RowBorderBrush = new SolidColorBrush(isCurrent
+                        ? Windows.UI.Color.FromArgb(0x88, accent.R, accent.G, accent.B)
+                        : Windows.UI.Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF)),
+                    TitleBrush = new SolidColorBrush(isCurrent
+                        ? Windows.UI.Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF)
+                        : Windows.UI.Color.FromArgb(isPast ? (byte)0x90 : (byte)0xE8, 0xFF, 0xFF, 0xFF))
+                });
+            }
+
+            _currentMainQueueItems = items;
+            MainQueueList.ItemsSource = items;
+            if (MainQueuePlaylistName != null)
+            {
+                MainQueuePlaylistName.Text = !string.IsNullOrWhiteSpace(src?.name) ? src.name : "Текущая очередь";
+            }
+            if (MainQueueSubtitle != null)
+            {
+                string mode = SettingsTable.GetSetting("playNext")?.settingValue ?? "RepeatAll";
+                string modeLabel = mode == "Shuffle" ? "перемешано" : (mode == "RepeatOne" ? "повтор трека" : "по порядку");
+                int upcomingCount = Math.Max(0, items.Count - 1 - currentOffset);
+                MainQueueSubtitle.Text = upcomingCount > 0
+                    ? $"Далее: {upcomingCount} ({modeLabel})"
+                    : $"Текущий трек ({modeLabel})";
+            }
+        }
+
+        private void NavigatePlayNowQueue(IVKGetAudio src)
+        {
+            if (src == null) return;
+            System.Threading.Interlocked.Increment(ref _mainQueueVersion);
+
+            // 1. Мгновенный рендер окна из 40 слотов (0 мс: готовые треки + скелетоны)
+            var slots = src.GetQueueWindowSlots(QueueDisplayLimit);
+            if (slots.Count == 0 && VK_UI3.Services.MediaPlayerService.PlayingTrack?.audio != null)
+            {
+                slots.Add(new IVKGetAudio.QueueSlot
+                {
+                    RealIndex = VK_UI3.Services.MediaPlayerService.PlayingTrack.NumberInList ?? 0,
+                    RelativeOffset = 0,
+                    Track = VK_UI3.Services.MediaPlayerService.PlayingTrack
+                });
+            }
+            RenderMainQueueSlots(src, slots);
+
+            // 2. Пакетная догрузка недостающих слотов пачками по 20 через execute (обновит строки на месте)
+            if (slots.Any(s => s.Track == null))
+            {
+                _ = src.EnsureUpcomingBufferAsync(QueueDisplayLimit, forceFullWindow: true);
+            }
+        }
+
         private void ExpandePlayNowPanel()
         {
             SectionViewPageNowPlayingList.Visibility = Visibility.Visible;
@@ -1440,10 +1746,7 @@ namespace VK_UI3.Views
 
             if (VK_UI3.Services.MediaPlayerService.iVKGetAudio != null)
             {
-                var waitParameters = new WaitParameters();
-                waitParameters.sectionType = SectionType.CustomIVKGetAudio;
-                waitParameters.iVKGetAudio = VK_UI3.Services.MediaPlayerService.iVKGetAudio;
-                SectionViewPageNowPlayingList.Navigate(typeof(WaitView), waitParameters, new DrillInNavigationTransitionInfo());
+                NavigatePlayNowQueue(VK_UI3.Services.MediaPlayerService.iVKGetAudio);
             }
         }
 
@@ -1453,16 +1756,12 @@ namespace VK_UI3.Views
                 return;
             if (value != null)
             {
-                var waitParameters = new WaitParameters();
-                waitParameters.sectionType = SectionType.CustomIVKGetAudio;
-                waitParameters.iVKGetAudio = VK_UI3.Services.MediaPlayerService.iVKGetAudio;
-
-                this.DispatcherQueue.TryEnqueue(async () =>
+                this.DispatcherQueue.TryEnqueue(() =>
                 {
-                    SectionViewPageNowPlayingList.Navigate(typeof(WaitView), waitParameters, new DrillInNavigationTransitionInfo());
-
+                    if (PlayNowPanelListCLosed) return;
+                    var src = VK_UI3.Services.MediaPlayerService.iVKGetAudio ?? value;
+                    NavigatePlayNowQueue(src);
                 });
-
             }
         }
 

@@ -694,6 +694,15 @@ namespace VK_UI3.Views
             VK_UI3.Services.MediaPlayerService.PlayList(vkGetAudio);
         }
 
+        private void ShufflePlaylist_Click(object sender, RoutedEventArgs e)
+        {
+            if (vkGetAudio == null) return;
+            DB.SettingsTable.SetSetting("playNext", "Shuffle");
+            vkGetAudio.setShuffle();
+            vkGetAudio.currentTrack = 0;
+            VK_UI3.Services.MediaPlayerService.PlayList(vkGetAudio);
+        }
+
         private void EditPlaylist_Click(object sender, RoutedEventArgs e)
         {
             ContentDialog dialog = new CustomDialog();

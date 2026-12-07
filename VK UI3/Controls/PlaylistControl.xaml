@@ -156,20 +156,34 @@
                 </Grid>
 
                 <Grid Padding="10">
-                    <Grid
+                    <StackPanel
                         x:Name="btnGrid"
-                        Width="50"
-                        Height="50"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Bottom"
-                        Background="{ThemeResource SystemControlBackgroundAltMediumHighBrush}"
-                        CornerRadius="100"
+                        Orientation="Horizontal"
+                        Spacing="8"
                         Opacity="0">
+                        <Button
+                            x:Name="ShuffleBTN"
+                            Width="44"
+                            Height="44"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Background="{ThemeResource SystemControlBackgroundAltMediumHighBrush}"
+                            Click="ShuffleButton_Click"
+                            CornerRadius="22"
+                            ToolTipService.ToolTip="Перемешать"
+                            AutomationProperties.Name="Перемешать плейлист">
+                            <FontIcon
+                                FontSize="16"
+                                Glyph="&#xE8B1;" />
+                        </Button>
                         <Button
                             Width="50"
                             Height="50"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
+                            Background="{ThemeResource SystemControlBackgroundAltMediumHighBrush}"
                             Click="Button_Click"
                             CornerRadius="50"
                             Opacity="1">
@@ -179,7 +193,7 @@
                                 VerticalAlignment="Center"
                                 Glyph="&#xF5B0;" />
                         </Button>
-                    </Grid>
+                    </StackPanel>
                 </Grid>
 
 

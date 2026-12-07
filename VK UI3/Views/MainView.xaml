@@ -405,20 +405,162 @@
                 Visibility="Collapsed"
                 AutomationProperties.Name="Эквалайзер"
                 AutomationProperties.HelpText="Настройка звуковых параметров воспроизведения" />
-            <Frame
+            <Border
                 x:Name="SectionViewPageNowPlayingList"
                 Grid.Row="3"
+                Margin="12,10,12,10"
+                Padding="18,16,18,12"
+                CornerRadius="14"
+                BorderThickness="1"
+                BorderBrush="#22FFFFFF"
                 VerticalAlignment="Stretch"
                 Background="{ThemeResource SystemControlAltHighAcrylicElementBrush}"
                 Opacity="0"
                 RenderTransformOrigin="0.5,0.5"
                 Visibility="Collapsed"
                 AutomationProperties.Name="Список воспроизведения"
-                AutomationProperties.HelpText="Отображает список треков в текущем плейлисте">
-                <Frame.RenderTransform>
+                AutomationProperties.HelpText="Отображает очередь воспроизведения">
+                <Border.RenderTransform>
                     <CompositeTransform x:Name="NowPlayingTransform" />
-                </Frame.RenderTransform>
-            </Frame>
+                </Border.RenderTransform>
+                <Grid RowSpacing="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock
+                                Text="Очередь воспроизведения"
+                                FontSize="20"
+                                FontWeight="SemiBold" />
+                            <TextBlock
+                                x:Name="MainQueuePlaylistName"
+                                Text=""
+                                FontSize="12"
+                                Opacity="0.62"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Border
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Padding="10,5"
+                            CornerRadius="10"
+                            Background="#1AFFFFFF"
+                            BorderBrush="#24FFFFFF"
+                            BorderThickness="1">
+                            <TextBlock
+                                x:Name="MainQueueSubtitle"
+                                Text="Загрузка..."
+                                FontSize="12"
+                                FontWeight="Medium"
+                                Opacity="0.9" />
+                        </Border>
+                        <Button
+                            Grid.Column="2"
+                            Width="34"
+                            Height="34"
+                            Padding="0"
+                            CornerRadius="17"
+                            Background="#18FFFFFF"
+                            BorderThickness="0"
+                            Click="CloseNowPlayingQueue_Click"
+                            ToolTipService.ToolTip="Закрыть очередь">
+                            <FontIcon Glyph="&#xE711;" FontSize="13" />
+                        </Button>
+                    </Grid>
+                    <ScrollViewer
+                        Grid.Row="1"
+                        Padding="0,0,12,0"
+                        VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="MainQueueList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border
+                                        Margin="0,0,6,7"
+                                        Padding="11,8"
+                                        CornerRadius="12"
+                                        Opacity="{Binding RowOpacity}"
+                                        Background="{Binding RowBackground}"
+                                        BorderBrush="{Binding RowBorderBrush}"
+                                        BorderThickness="1"
+                                        PointerEntered="MainQueueItem_PointerEntered"
+                                        PointerExited="MainQueueItem_PointerExited"
+                                        Tapped="MainQueueItem_Tapped">
+                                        <Border.RenderTransform>
+                                            <TranslateTransform X="0" />
+                                        </Border.RenderTransform>
+                                        <Grid ColumnSpacing="12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="42" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="42" Height="42" CornerRadius="8" Background="#32000000">
+                                                <Grid>
+                                                    <FontIcon
+                                                        Glyph="&#xEC4F;"
+                                                        FontSize="16"
+                                                        Opacity="0.45"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center" />
+                                                    <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
+                                                    <Border
+                                                        Tag="PlayOverlay"
+                                                        Background="#AA000000"
+                                                        CornerRadius="8"
+                                                        Opacity="0"
+                                                        IsHitTestVisible="False">
+                                                        <FontIcon
+                                                            Glyph="&#xE768;"
+                                                            FontSize="15"
+                                                            Foreground="White"
+                                                            HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center" />
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock
+                                                    Text="{Binding Title}"
+                                                    FontSize="14"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="{Binding TitleBrush}"
+                                                    MaxLines="1"
+                                                    TextTrimming="CharacterEllipsis" />
+                                                <TextBlock
+                                                    Text="{Binding Artist}"
+                                                    FontSize="12"
+                                                    Opacity="0.65"
+                                                    MaxLines="1"
+                                                    TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <Border
+                                                Grid.Column="2"
+                                                VerticalAlignment="Center"
+                                                Padding="9,4"
+                                                CornerRadius="8"
+                                                Background="#18FFFFFF">
+                                                <TextBlock
+                                                    FontSize="12"
+                                                    FontWeight="Medium"
+                                                    Opacity="0.85"
+                                                    Text="{Binding IndexDisplay}" />
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
         </Grid>
         <Frame
             Grid.Row="1"

@@ -275,6 +275,20 @@ namespace VK_UI3.VKs.IVK
         {
             try
             {
+                if (long.TryParse(id, out long ownerId))
+                {
+                    try
+                    {
+                        var resp = await VK.vkService.AudioGetAsync(null, ownerId, null, offset, 1);
+                        var first = resp?.Items?.FirstOrDefault();
+                        if (first != null)
+                        {
+                            return new ExtendedAudio(first, this) { NumberInList = offset };
+                        }
+                    }
+                    catch { }
+                }
+
                 var audios = await api.Audio.GetAsync(new AudioGetParams
                 {
                     OwnerId = int.Parse(id),
@@ -294,6 +308,25 @@ namespace VK_UI3.VKs.IVK
                 Console.WriteLine($"Ошибка при получении трека пользователя по смещению {offset}: {ex.Message}");
             }
             return null;
+        }
+
+        public override async Task<Dictionary<long, ExtendedAudio>> GetTracksAtOffsetsBatchAsync(IReadOnlyList<long> offsets)
+        {
+            var dict = new Dictionary<long, ExtendedAudio>();
+            try
+            {
+                if (!long.TryParse(id, out long ownerId)) return dict;
+                var items = await VK.vkService.AudioGetOffsetsBatchAsync(null, ownerId, null, offsets);
+                foreach (var kv in items)
+                {
+                    dict[kv.Key] = new ExtendedAudio(kv.Value, this) { NumberInList = kv.Key };
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Ошибка пакетного получения треков пользователя: {ex.Message}");
+            }
+            return dict;
         }
         
         #endregion

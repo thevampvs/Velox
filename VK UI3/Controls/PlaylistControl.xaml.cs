@@ -364,6 +364,18 @@ namespace VK_UI3.Controls
             }
         }
 
+        private void ShuffleButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_PlayList == null) return;
+            DB.SettingsTable.SetSetting("playNext", "Shuffle");
+            Task.Run(() =>
+            {
+                iVKGetAudio = new PlayListVK(_PlayList, this.DispatcherQueue);
+                iVKGetAudio.shuffle = true;
+                iVKGetAudio.PlayThis();
+            });
+        }
+
 
         private void editAlbum_Click(object sender, RoutedEventArgs e)
         {

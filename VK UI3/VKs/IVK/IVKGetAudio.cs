@@ -341,7 +341,7 @@ namespace VK_UI3.VKs.IVK
         /// <param name="tracI">Индекс трека</param>
         /// <param name="prinud">Флаг принудительного получения</param>
         /// <returns>Расширенная аудиозапись</returns>
-        public async Task<ExtendedAudio> GetTrackPlayAsync(long tracI, bool prinud = false)
+        public async Task<ExtendedAudio> GetTrackPlayAsync(long tracI, bool prinud = false, bool allowFullLoad = true)
         {
             if (tracI < 0) return null;
 
@@ -351,7 +351,11 @@ namespace VK_UI3.VKs.IVK
                 return listAudio[(int)tracI];
             }
 
-            // 2. Если этот трек уже был запрошен напрямую
+            // 2. Если этот трек уже был запрошен напрямую (или в кэше прямых запросов)
+            if (_directTrackCache.TryGetValue(tracI, out var cachedDirect))
+            {
+                return cachedDirect;
+            }
             if (_lastDirectTrack != null && _lastDirectTrack.NumberInList == tracI)
             {
                 return _lastDirectTrack;
@@ -359,15 +363,17 @@ namespace VK_UI3.VKs.IVK
 
             if (!prinud) return null;
 
-            // 3. Быстрый прямой запрос трека по смещению (150 мс вместо выкачивания тысяч треков)
-            var directTrack = await GetTrackAtOffsetAsync(tracI);
+            // 3. Быстрый прямой запрос трека по смещению с дедупликацией параллельных запросов
+            var taskFetch = _inFlightDirectFetches.GetOrAdd(tracI, idx => FetchDirectTrackInternalAsync(idx));
+            var directTrack = await taskFetch;
             if (directTrack != null)
             {
-                _lastDirectTrack = directTrack;
                 return directTrack;
             }
 
             // 4. Fallback: если прямой запрос не поддерживается, догружаем пакетами
+            if (!allowFullLoad) return null;
+
             while (tracI > listAudio.Count - 1)
             {
                 int countBefore = listAudio.Count;
@@ -462,6 +468,298 @@ namespace VK_UI3.VKs.IVK
             }
         }
         
+        public const int ShuffleRollingWindowSize = 40;
+        public const int ShuffleReplenishThreshold = 22;
+
+        public sealed class QueueSlot
+        {
+            public long RealIndex { get; init; }
+            public int RelativeOffset { get; init; }
+            public ExtendedAudio Track { get; init; }
+        }
+
+        public event EventHandler<IReadOnlyDictionary<long, ExtendedAudio>> QueueTracksBatchResolved;
+        public static event EventHandler<(IVKGetAudio Source, IReadOnlyDictionary<long, ExtendedAudio> Tracks)> AnyQueueTracksBatchResolved;
+
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<long, ExtendedAudio> _directTrackCache = new();
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<long, Task<ExtendedAudio>> _inFlightDirectFetches = new();
+        private int _isReplenishingBuffer = 0;
+
+        public long QueueAnchorLogicalIndex { get; private set; } = -1;
+        private long _queueAnchorTargetLogicalIndex = -1;
+
+        private long GetQueueDisplayStartIndex()
+        {
+            long cur = currentTrack ?? 0;
+            if (QueueAnchorLogicalIndex >= 0 && cur == _queueAnchorTargetLogicalIndex && cur >= QueueAnchorLogicalIndex)
+            {
+                return QueueAnchorLogicalIndex;
+            }
+            if (_queueAnchorTargetLogicalIndex >= 0 && cur != _queueAnchorTargetLogicalIndex)
+            {
+                QueueAnchorLogicalIndex = -1;
+                _queueAnchorTargetLogicalIndex = -1;
+            }
+            return cur;
+        }
+
+        public int GetQueueCurrentOffset()
+        {
+            long cur = currentTrack ?? 0;
+            long start = GetQueueDisplayStartIndex();
+            return (int)Math.Max(0, cur - start);
+        }
+
+        private async Task<ExtendedAudio> FetchDirectTrackInternalAsync(long tracI)
+        {
+            try
+            {
+                var directTrack = await GetTrackAtOffsetAsync(tracI);
+                if (directTrack != null)
+                {
+                    _lastDirectTrack = directTrack;
+                    _directTrackCache[tracI] = directTrack;
+                }
+                return directTrack;
+            }
+            catch
+            {
+                return null;
+            }
+            finally
+            {
+                _inFlightDirectFetches.TryRemove(tracI, out _);
+            }
+        }
+
+        public virtual async Task<Dictionary<long, ExtendedAudio>> GetTracksAtOffsetsBatchAsync(IReadOnlyList<long> offsets)
+        {
+            var dict = new Dictionary<long, ExtendedAudio>();
+            var distinct = offsets?.Where(o => o >= 0).Distinct().ToList();
+            if (distinct == null || distinct.Count == 0) return dict;
+
+            using var sem = new System.Threading.SemaphoreSlim(4);
+            var tasks = distinct.Select(async off =>
+            {
+                await sem.WaitAsync();
+                try
+                {
+                    var t = await GetTrackPlayAsync(off, prinud: true, allowFullLoad: false);
+                    if (t != null)
+                    {
+                        lock (dict) dict[off] = t;
+                    }
+                }
+                catch { }
+                finally
+                {
+                    sem.Release();
+                }
+            }).ToArray();
+
+            await Task.WhenAny(Task.WhenAll(tasks), Task.Delay(3000));
+            return dict;
+        }
+
+        /// <summary>
+        /// Синхронно возвращает окно очереди (до maxCount слотов), включая ещё не подгруженные слоты-заглушки.
+        /// </summary>
+        public List<QueueSlot> GetQueueWindowSlots(int maxCount = ShuffleRollingWindowSize)
+        {
+            var slots = new List<QueueSlot>();
+            try
+            {
+                if (shuffle && (shuffleList == null || shuffleList.Count == 0))
+                {
+                    FillAndShuffleList();
+                }
+
+                long total = shuffle && shuffleList != null && shuffleList.Count > 0
+                    ? shuffleList.Count
+                    : (countTracks.HasValue && countTracks.Value > 0 ? countTracks.Value : listAudio.Count);
+
+                if (total <= 0) return slots;
+
+                long startIdx = GetQueueDisplayStartIndex();
+                long curIdx = currentTrack ?? 0;
+                int curRelOffset = (int)Math.Max(0, curIdx - startIdx);
+                int limit = (int)Math.Min(maxCount, total);
+
+                for (int offset = 0; offset < limit; offset++)
+                {
+                    long logicalIdx = (startIdx + offset) % total;
+                    long realIdx = (shuffle && shuffleList != null && logicalIdx < shuffleList.Count)
+                        ? shuffleList[(int)logicalIdx]
+                        : logicalIdx;
+
+                    int relOffset = offset - curRelOffset;
+                    ExtendedAudio resolved = null;
+                    if (realIdx >= 0 && realIdx < listAudio.Count)
+                    {
+                        resolved = listAudio[(int)realIdx];
+                    }
+                    else if (_directTrackCache.TryGetValue(realIdx, out var cached))
+                    {
+                        resolved = cached;
+                    }
+                    else if (relOffset == 0 && MediaPlayerService.PlayingTrack?.audio != null)
+                    {
+                        resolved = MediaPlayerService.PlayingTrack;
+                    }
+
+                    slots.Add(new QueueSlot
+                    {
+                        RealIndex = realIdx,
+                        RelativeOffset = relOffset,
+                        Track = resolved
+                    });
+                }
+            }
+            catch { }
+            return slots;
+        }
+
+        /// <summary>
+        /// Поддерживает скользящий буфер из windowSize треков вперёд, догружая пачками по 20 через execute.
+        /// </summary>
+        public async Task EnsureUpcomingBufferAsync(int windowSize = ShuffleRollingWindowSize, bool forceFullWindow = false)
+        {
+            try
+            {
+                var slots = GetQueueWindowSlots(windowSize);
+                if (slots.Count == 0) return;
+
+                int resolvedAhead = slots.Count(s => s.RelativeOffset >= 0 && s.Track != null);
+                var missing = slots.Where(s => s.Track == null && s.RealIndex >= 0).Select(s => s.RealIndex).Distinct().ToList();
+
+                if (missing.Count == 0) return;
+                if (!forceFullWindow && resolvedAhead >= Math.Min(ShuffleReplenishThreshold, slots.Count)) return;
+
+                if (System.Threading.Interlocked.CompareExchange(ref _isReplenishingBuffer, 1, 0) != 0)
+                    return;
+
+                try
+                {
+                    const int batchSize = 20;
+                    for (int i = 0; i < missing.Count; i += batchSize)
+                    {
+                        var chunk = missing.Skip(i).Take(batchSize).ToList();
+                        var batch = await GetTracksAtOffsetsBatchAsync(chunk);
+                        if (batch != null && batch.Count > 0)
+                        {
+                            foreach (var kv in batch)
+                            {
+                                _directTrackCache[kv.Key] = kv.Value;
+                                _lastDirectTrack = kv.Value;
+                            }
+
+                            QueueTracksBatchResolved?.Invoke(this, batch);
+                            AnyQueueTracksBatchResolved?.Invoke(this, (this, batch));
+                        }
+                    }
+                }
+                finally
+                {
+                    System.Threading.Interlocked.Exchange(ref _isReplenishingBuffer, 0);
+                }
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// Возвращает следующие maxCount треков в реальном порядке очереди (учитывая перемешивание).
+        /// </summary>
+        public async Task<List<ExtendedAudio>> GetUpcomingQueueAsync(int maxCount = ShuffleRollingWindowSize)
+        {
+            await EnsureUpcomingBufferAsync(maxCount, forceFullWindow: true);
+            return GetQueueWindowSlots(maxCount)
+                .Where(s => s.Track != null)
+                .Select(s => s.Track)
+                .ToList();
+        }
+
+        /// <summary>
+        /// Синхронный снимок загруженной очереди в текущем порядке (обычном или перемешанном).
+        /// </summary>
+        public List<ExtendedAudio> GetOrderedQueueSnapshot(int maxCount = 80)
+        {
+            var result = new List<ExtendedAudio>();
+            if (!shuffle || shuffleList == null || shuffleList.Count == 0)
+            {
+                long start = GetQueueDisplayStartIndex();
+                if (start < 0 || start >= listAudio.Count) start = 0;
+                for (int i = (int)start; i < listAudio.Count && result.Count < maxCount; i++)
+                    result.Add(listAudio[i]);
+                return result;
+            }
+
+            long baseIdx = GetQueueDisplayStartIndex();
+            int total = shuffleList.Count;
+            int limit = Math.Min(maxCount, total);
+            for (int offset = 0; offset < limit; offset++)
+            {
+                int logicalIdx = (int)((baseIdx + offset) % total);
+                int realIdx = shuffleList[logicalIdx];
+                if (realIdx >= 0 && realIdx < listAudio.Count)
+                {
+                    result.Add(listAudio[realIdx]);
+                }
+                else if (_directTrackCache.TryGetValue(realIdx, out var cached))
+                {
+                    result.Add(cached);
+                }
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Запускает воспроизведение конкретного трека из очереди, сохраняя порядок shuffle.
+        /// </summary>
+        public void PlayFromQueueTrack(ExtendedAudio target)
+        {
+            if (target == null) return;
+            long realIndex = target.NumberInList ?? -1;
+            if (realIndex < 0 || (realIndex < listAudio.Count && listAudio[(int)realIndex] != target))
+            {
+                int found = listAudio.IndexOf(target);
+                if (found < 0 && target.audio != null)
+                {
+                    for (int i = 0; i < listAudio.Count; i++)
+                    {
+                        var a = listAudio[i];
+                        if (a?.audio != null && a.audio.Id == target.audio.Id && a.audio.OwnerId == target.audio.OwnerId)
+                        {
+                            found = i;
+                            break;
+                        }
+                    }
+                }
+                if (found >= 0) realIndex = found;
+            }
+
+            PlayFromQueueRealIndex(realIndex);
+        }
+
+        public void PlayFromQueueRealIndex(long realIndex)
+        {
+            if (realIndex >= 0)
+            {
+                long prevLogical = currentTrack ?? 0;
+                playTrack(realIndex);
+                long newLogical = currentTrack ?? 0;
+                if (newLogical > prevLogical && (newLogical - prevLogical) <= 39)
+                {
+                    QueueAnchorLogicalIndex = prevLogical;
+                    _queueAnchorTargetLogicalIndex = newLogical;
+                }
+                else
+                {
+                    QueueAnchorLogicalIndex = -1;
+                    _queueAnchorTargetLogicalIndex = -1;
+                }
+            }
+        }
+
         /// <summary>
         /// Воспроизводит плейлист
         /// </summary>
@@ -674,6 +972,7 @@ namespace VK_UI3.VKs.IVK
                 shuffle = true;
             }
             NotifyOnListUpdate();
+            _ = EnsureUpcomingBufferAsync(ShuffleRollingWindowSize, forceFullWindow: true);
         }
         
         /// <summary>

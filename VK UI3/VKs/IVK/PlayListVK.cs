@@ -668,6 +668,25 @@ namespace VK_UI3.VKs.IVK
             }
             return null;
         }
+
+        public override async Task<Dictionary<long, ExtendedAudio>> GetTracksAtOffsetsBatchAsync(IReadOnlyList<long> offsets)
+        {
+            var dict = new Dictionary<long, ExtendedAudio>();
+            try
+            {
+                if (playlist == null) return dict;
+                var items = await VK.vkService.AudioGetOffsetsBatchAsync(playlist.Id, playlist.OwnerId, playlist.AccessKey, offsets);
+                foreach (var kv in items)
+                {
+                    dict[kv.Key] = new ExtendedAudio(kv.Value, this) { NumberInList = kv.Key };
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Ошибка пакетного получения треков плейлиста: {ex.Message}");
+            }
+            return dict;
+        }
         
         #endregion
     }

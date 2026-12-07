@@ -345,6 +345,21 @@
 						</Button>
 
 						<Button
+							x:Name="ShufflePlaylist"
+							Width="170"
+							Margin="0,0,0,0"
+							Click="ShufflePlaylist_Click"
+							AutomationProperties.Name="Перемешать плейлист"
+							AutomationProperties.HelpText="Воспроизвести плейлист в случайном порядке">
+							<Button.Content>
+								<StackPanel Orientation="Horizontal">
+									<FontIcon FontSize="15" Glyph="&#xE8B1;" />
+									<TextBlock Margin="10,0,0,0" Text="Перемешать" />
+								</StackPanel>
+							</Button.Content>
+						</Button>
+
+						<Button
 							x:Name="EditPlaylist"
 							Width="170"
 							Margin="0,0,0,0"
