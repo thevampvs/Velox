@@ -53,10 +53,8 @@ jobs:
         shell: pwsh
         run: |
           $ver = "${{ steps.ver.outputs.VERSION }}"
-          $zipName = "Velox-$ver-win-x64.zip"
-          # Подменяем имя архива в ресурсе установщика на текущую версию
-          (Get-Content "Installer\VeloxSetup.csproj" -Raw) -replace 'Velox-1\.1\.1-win-x64\.zip', $zipName | Set-Content "Installer\VeloxSetup.csproj"
-          dotnet publish "Installer\VeloxSetup.csproj" -c Release -r win-x64 -o "Build\_setup_out"
+          Copy-Item "Build\Velox-$ver-win-x64.zip" "Build\VeloxPayload.zip" -Force
+          dotnet publish "Installer\VeloxSetup.csproj" -c Release -r win-x64 -p:Version=$ver -o "Build\_setup_out"
           Copy-Item "Build\_setup_out\VeloxSetup.exe" "Build\Velox-$ver-Setup.exe" -Force
 
       - name: Publish GitHub Release
