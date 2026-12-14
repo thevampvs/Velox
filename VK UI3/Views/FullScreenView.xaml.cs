@@ -721,10 +721,14 @@ namespace VK_UI3.Views
             {
                 Track = ext;
                 IsPlaceholder = false;
+                bool isUnavailable = VK_UI3.Services.MediaPlayerService.IsTrackUnavailable(ext);
                 Title = ext.audio?.Title ?? "Без названия";
-                Artist = ext.audio?.Artist ?? "";
+                string artist = ext.audio?.Artist ?? "";
+                Artist = isUnavailable
+                    ? (string.IsNullOrEmpty(artist) ? "недоступен" : $"{artist} • недоступен")
+                    : artist;
                 CoverImage = CreateQueueCoverImage(ext.audio);
-                RowOpacity = 1.0;
+                RowOpacity = isUnavailable ? 0.42 : 1.0;
             }
         }
 
@@ -1044,9 +1048,16 @@ namespace VK_UI3.Views
                 var ext = slot.Track;
                 var audio = ext?.audio;
                 bool isPlaceholder = audio == null;
+                bool isUnavailable = !isPlaceholder && VK_UI3.Services.MediaPlayerService.IsTrackUnavailable(ext);
                 bool isCurrent = slot.RelativeOffset == 0;
                 if (isCurrent) currentOffset = i;
                 bool isPast = slot.RelativeOffset < 0;
+
+                string artistText = audio?.Artist ?? $"Трек #{slot.RealIndex + 1}";
+                if (isUnavailable)
+                {
+                    artistText = string.IsNullOrEmpty(artistText) ? "недоступен" : $"{artistText} • недоступен";
+                }
 
                 items.Add(new FullScreenQueueItem
                 {
@@ -1055,9 +1066,9 @@ namespace VK_UI3.Views
                     IsPlaceholder = isPlaceholder,
                     IsCurrent = isCurrent,
                     Title = audio?.Title ?? "Загрузка трека...",
-                    Artist = audio?.Artist ?? $"Трек #{slot.RealIndex + 1}",
+                    Artist = artistText,
                     CoverImage = audio != null ? CreateQueueCoverImage(audio) : null,
-                    RowOpacity = isPlaceholder ? 0.58 : 1.0,
+                    RowOpacity = isPlaceholder ? 0.58 : (isUnavailable ? 0.42 : 1.0),
                     IndexDisplay = isCurrent ? "Сейчас" : (slot.RelativeOffset > 0 ? $"+{slot.RelativeOffset}" : $"{slot.RelativeOffset}"),
                     RowBackground = new SolidColorBrush(isCurrent
                         ? Windows.UI.Color.FromArgb(0x2E, accent.R, accent.G, accent.B)
@@ -2150,61 +2161,58 @@ namespace VK_UI3.Views
 
                 if (nextTrack == null && iVK != null)
                 {
-                    if (iVK.shuffle)
+                    if (iVK.shuffle && (iVK.shuffleList == null || iVK.shuffleList.Count == 0) && iVK.listAudio.Count > 0)
                     {
-                        if ((iVK.shuffleList == null || iVK.shuffleList.Count == 0) && iVK.listAudio.Count > 0)
-                        {
-                            iVK.FillAndShuffleList();
-                        }
-                        if (iVK.shuffleList != null && iVK.shuffleList.Count > 0)
-                        {
-                            long nextIdx = (iVK.currentTrack ?? 0) + 1;
-                            if (nextIdx >= iVK.shuffleList.Count)
-                                nextIdx = 0;
-
-                            int realIndex = iVK.shuffleList[(int)nextIdx];
-                            if (realIndex >= 0 && realIndex < iVK.listAudio.Count)
-                            {
-                                nextTrack = iVK.listAudio[realIndex];
-                            }
-                            else if (realIndex >= 0)
-                            {
-                                // Для перемешанных плейлистов 300+ треков подгружаем нужную страницу, если трек ещё не загружен
-                                var capturedIvK = iVK;
-                                var capturedIdx = realIndex;
-                                nextTrack = await capturedIvK.GetTrackPlayAsync(capturedIdx, prinud: true);
-                                if (VK_UI3.Services.MediaPlayerService.iVKGetAudio != capturedIvK)
-                                    return;
-                            }
-                        }
+                        iVK.FillAndShuffleList();
                     }
-                    else
-                    {
-                        long nextIndex;
-                        if (iVK.currentTrack >= iVK.countTracks - 1 && iVK.countTracks != -1)
-                            nextIndex = 0;
-                        else
-                            nextIndex = (iVK.currentTrack ?? 0) + 1;
 
-                        if (nextIndex >= 0 && nextIndex < iVK.listAudio.Count)
+                    long total = iVK.shuffle && iVK.shuffleList != null && iVK.shuffleList.Count > 0
+                        ? iVK.shuffleList.Count
+                        : (iVK.countTracks.HasValue && iVK.countTracks.Value > 0 ? iVK.countTracks.Value : iVK.listAudio.Count);
+
+                    int steps = (int)Math.Min(10, Math.Max(1, total));
+                    var capturedIvK = iVK;
+
+                    for (int step = 1; step <= steps; step++)
+                    {
+                        long logicalIdx = total > 0
+                            ? ((iVK.currentTrack ?? 0) + step) % total
+                            : (iVK.currentTrack ?? 0) + step;
+
+                        long realIdx = (iVK.shuffle && iVK.shuffleList != null && logicalIdx < iVK.shuffleList.Count)
+                            ? iVK.shuffleList[(int)logicalIdx]
+                            : logicalIdx;
+
+                        ExtendedAudio? candidate = null;
+                        if (realIdx >= 0 && realIdx < iVK.listAudio.Count)
                         {
-                            nextTrack = iVK.listAudio[(int)nextIndex];
+                            candidate = iVK.listAudio[(int)realIdx];
                         }
-                        else if (nextIndex >= 0 && (iVK.countTracks == -1 || nextIndex < iVK.countTracks))
+                        else if (realIdx >= 0)
                         {
-                            nextTrack = await iVK.GetTrackPlayAsync(nextIndex, prinud: true);
+                            candidate = await capturedIvK.GetTrackPlayAsync(realIdx, prinud: step <= 3, allowFullLoad: false);
+                            if (VK_UI3.Services.MediaPlayerService.iVKGetAudio != capturedIvK)
+                                return;
+                        }
+
+                        if (candidate != null && !VK_UI3.Services.MediaPlayerService.IsTrackUnavailable(candidate))
+                        {
+                            nextTrack = candidate;
+                            break;
                         }
                     }
                 }
 
                 if (nextTrack == null && iVK != null)
                 {
-                    var upcoming = await iVK.GetUpcomingQueueAsync(2);
-                    if (upcoming.Count > 1)
-                        nextTrack = upcoming[1];
+                    var upcoming = await iVK.GetUpcomingQueueAsync(10);
+                    nextTrack = upcoming.Skip(1).FirstOrDefault(t => !VK_UI3.Services.MediaPlayerService.IsTrackUnavailable(t));
                 }
 
-                nextTrack ??= VK_UI3.Services.MediaPlayerService._nextTrack;
+                if (nextTrack == null && !VK_UI3.Services.MediaPlayerService.IsTrackUnavailable(VK_UI3.Services.MediaPlayerService._nextTrack))
+                {
+                    nextTrack = VK_UI3.Services.MediaPlayerService._nextTrack;
+                }
 
                 if (nextTrack == null)
                 {

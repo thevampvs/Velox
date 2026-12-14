@@ -485,6 +485,13 @@ namespace VK_UI3.VKs.IVK
         private readonly System.Collections.Concurrent.ConcurrentDictionary<long, Task<ExtendedAudio>> _inFlightDirectFetches = new();
         private int _isReplenishingBuffer = 0;
 
+        public void InvalidateDirectTrackCache(long realIndex)
+        {
+            _directTrackCache.TryRemove(realIndex, out _);
+            if (_lastDirectTrack?.NumberInList == realIndex)
+                _lastDirectTrack = null;
+        }
+
         public long QueueAnchorLogicalIndex { get; private set; } = -1;
         private long _queueAnchorTargetLogicalIndex = -1;
 

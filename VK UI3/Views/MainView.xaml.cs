@@ -1498,10 +1498,14 @@ namespace VK_UI3.Views
             {
                 Track = ext;
                 IsPlaceholder = false;
+                bool isUnavailable = VK_UI3.Services.MediaPlayerService.IsTrackUnavailable(ext);
                 Title = ext.audio?.Title ?? "Без названия";
-                Artist = ext.audio?.Artist ?? "";
+                string artist = ext.audio?.Artist ?? "";
+                Artist = isUnavailable
+                    ? (string.IsNullOrEmpty(artist) ? "недоступен" : $"{artist} • недоступен")
+                    : artist;
                 CoverImage = CreateMainQueueCover(ext.audio);
-                RowOpacity = 1.0;
+                RowOpacity = isUnavailable ? 0.42 : 1.0;
             }
         }
 
@@ -1665,9 +1669,16 @@ namespace VK_UI3.Views
                 var ext = slot.Track;
                 var audio = ext?.audio;
                 bool isPlaceholder = audio == null;
+                bool isUnavailable = !isPlaceholder && VK_UI3.Services.MediaPlayerService.IsTrackUnavailable(ext);
                 bool isCurrent = slot.RelativeOffset == 0;
                 if (isCurrent) currentOffset = i;
                 bool isPast = slot.RelativeOffset < 0;
+
+                string artistText = audio?.Artist ?? $"Трек #{slot.RealIndex + 1}";
+                if (isUnavailable)
+                {
+                    artistText = string.IsNullOrEmpty(artistText) ? "недоступен" : $"{artistText} • недоступен";
+                }
 
                 items.Add(new MainQueueItem
                 {
@@ -1676,9 +1687,9 @@ namespace VK_UI3.Views
                     IsPlaceholder = isPlaceholder,
                     IsCurrent = isCurrent,
                     Title = audio?.Title ?? "Загрузка трека...",
-                    Artist = audio?.Artist ?? $"Трек #{slot.RealIndex + 1}",
+                    Artist = artistText,
                     CoverImage = audio != null ? CreateMainQueueCover(audio) : null,
-                    RowOpacity = isPlaceholder ? 0.58 : 1.0,
+                    RowOpacity = isPlaceholder ? 0.58 : (isUnavailable ? 0.42 : 1.0),
                     IndexDisplay = isCurrent ? "Сейчас" : (slot.RelativeOffset > 0 ? $"+{slot.RelativeOffset}" : $"{slot.RelativeOffset}"),
                     RowBackground = new SolidColorBrush(isCurrent
                         ? Windows.UI.Color.FromArgb(0x2E, accent.R, accent.G, accent.B)

@@ -221,6 +221,12 @@ namespace VkNet.Model.Attachments
 		public bool? IsLicensed { get; set; }
 
 		/// <summary>
+		/// Признак ограничения/блокировки аудиозаписи со стороны ВКонтакте.
+		/// </summary>
+		[JsonProperty("content_restricted")]
+		public int? ContentRestricted { get; set; }
+
+		/// <summary>
 		/// <c>true</c>, если аудиозапись в высоком качестве.
 		/// </summary>
 		[JsonProperty("is_hq")]
@@ -354,6 +360,7 @@ namespace VkNet.Model.Attachments
 				AccessKey = response["access_key"],
 				IsHq = response["is_hq"],
 				IsLicensed = response["is_licensed"],
+				ContentRestricted = response["content_restricted"],
 				TrackGenre = response["track_genre_id"],
 				IsExplicit = response["is_explicit"],
 				Genre = response["genre_id"] ?? response["genre"],

@@ -42,7 +42,8 @@ namespace VK_UI3
     /// </summary>
     public partial class App : Application
     {
-
+        // Устанавливаем динамический прокси ДО создания _host и любых HttpClient (фикс отключения VPN 127.0.0.1:10808)
+        private static readonly bool _dynamicProxyInitialized = DynamicSystemProxy.Install();
 
         public static readonly IHost _host = Host.CreateDefaultBuilder()
         .ConfigureAppConfiguration(c =>
@@ -59,6 +60,7 @@ namespace VK_UI3
             // services.AddVkNetWithAuth();
             services.AddAudioBypass();
             services.AddVkNet();
+            services.AddSingleton(_ => new System.Net.Http.HttpClient(DynamicSystemProxy.CreateResilientHandler()));
             // services.AddSingleton<IAsyncCaptchaSolver, CaptchaSolverService>();
             // Vk Net implementations
             services.AddSingleton<IVkTokenStore, RegistryTokenStore>();
@@ -114,6 +116,15 @@ namespace VK_UI3
             this.InitializeComponent();
             thisApp = this;
             Application.Current.RequestedTheme = ApplicationTheme.Dark;
+
+            TaskScheduler.UnobservedTaskException += (_, args) =>
+            {
+                if (IsTransientNetworkException(args.Exception))
+                {
+                    DynamicSystemProxy.Instance.InvalidateCache();
+                }
+                args.SetObserved();
+            };
 
             try
             {
@@ -379,10 +390,39 @@ namespace VK_UI3
             }
         }
 
+        private static bool IsTransientNetworkException(Exception? ex)
+        {
+            if (ex == null) return false;
+            if (ex is AggregateException agg)
+            {
+                return agg.InnerExceptions.Count > 0 && agg.InnerExceptions.All(IsTransientNetworkException);
+            }
+            for (Exception? cur = ex; cur != null; cur = cur.InnerException)
+            {
+                if (cur is System.Net.Http.HttpRequestException ||
+                    cur is System.Net.Sockets.SocketException ||
+                    cur is System.Net.WebException ||
+                    cur is TimeoutException ||
+                    cur is OperationCanceledException)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private void App_UnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
         {
             // Предотвращаем стандартное закрытие приложения, чтобы показать отчёт
             e.Handled = true;
+
+            // Сетевые сбои (например, при переключении/отключении VPN) не должны ронять приложение
+            if (IsTransientNetworkException(e.Exception))
+            {
+                DynamicSystemProxy.Instance.InvalidateCache();
+                Debug.WriteLine($"[App] Suppressed transient network exception: {e.Exception?.Message}");
+                return;
+            }
 
             try
             {

@@ -210,6 +210,7 @@ namespace VK_UI3.Services
                 _mediaPlayer.IsMutedChanged += OnMediaPlayerMuteChanged;
                 _mediaPlayer.MediaOpened += MediaPlayer_MediaOpened;
                 _mediaPlayer.MediaEnded += MediaPlayer_MediaEnded;
+                _mediaPlayer.MediaFailed += MediaPlayer_MediaFailed;
                 _mediaPlayer.CurrentStateChanged += MediaPlayer_CurrentStateChanged;
                 _mediaPlayer.SourceChanged += MediaPlayer_SourceChanged;
 
@@ -288,11 +289,61 @@ namespace VK_UI3.Services
 
         private static void MediaPlayer_MediaOpened(Windows.Media.Playback.MediaPlayer sender, object args)
         {
+            Interlocked.Exchange(ref _consecutiveMediaFailedCount, 0);
+
             // Update track duration when a new track is loaded
             if (PlayingTrack?.audio?.Duration > 0)
             {
                 // The AudioPlayer will update its TrackDurationMs property when AudioPlayedChangeEvent is raised
                 NotifyAudioPlayedChange(PlayingTrack);
+            }
+        }
+
+        private static void MediaPlayer_MediaFailed(Windows.Media.Playback.MediaPlayer sender, MediaPlayerFailedEventArgs args)
+        {
+            System.Diagnostics.Debug.WriteLine($"[MediaFailed] Error={args?.Error}, Extended={args?.ExtendedErrorCode?.Message}, Message={args?.ErrorMessage}");
+
+            lock (_ctsLock)
+            {
+                if (_tokenSource?.IsCancellationRequested == true)
+                    return;
+            }
+
+            if (iVKGetAudio == null)
+                return;
+
+            int fails = Interlocked.Increment(ref _consecutiveMediaFailedCount);
+            if (fails > 10)
+            {
+                System.Diagnostics.Debug.WriteLine($"[MediaFailed] Stopped after {fails} consecutive playback failures");
+                return;
+            }
+
+            if (PlayingTrack?.NumberInList is long failedIdx)
+            {
+                iVKGetAudio.InvalidateDirectTrackCache(failedIdx);
+            }
+
+            var dispatcher = MainWindow.mainWindow?.DispatcherQueue;
+            if (dispatcher != null)
+            {
+                dispatcher.TryEnqueue(async () =>
+                {
+                    try
+                    {
+                        iVKGetAudio?.setNextTrackForPlay();
+                        await PlayTrack(skipDirection: 1);
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[MediaFailed] Skip error: {ex.Message}");
+                    }
+                });
+            }
+            else
+            {
+                iVKGetAudio?.setNextTrackForPlay();
+                _ = PlayTrack(skipDirection: 1);
             }
         }
 
@@ -676,7 +727,7 @@ namespace VK_UI3.Services
                     try
                     {
                         iVKGetAudio?.setPreviusTrackForPlay();
-                        await PlayTrack();
+                        await PlayTrack(skipDirection: -1);
                     }
                     catch (Exception ex)
                     {
@@ -774,11 +825,32 @@ namespace VK_UI3.Services
         }
 
         private static readonly SemaphoreSlim _playTrackSemaphore = new SemaphoreSlim(1, 1);
+        private static readonly object _ctsLock = new object();
+        private static int _consecutiveMediaFailedCount = 0;
 
-        private async static Task PlayTrack(long? v = 0, TimeSpan? position = null)
+        private static void CancelCurrentLoad()
         {
+            lock (_ctsLock)
+            {
+                try { _tokenSource?.Cancel(); } catch { }
+            }
+        }
+
+        private static void AdvanceTrackIndex(int direction)
+        {
+            if (direction < 0)
+                iVKGetAudio?.setPreviusTrackForPlay();
+            else
+                iVKGetAudio?.setNextTrackForPlay();
+        }
+
+        private async static Task PlayTrack(long? v = 0, TimeSpan? position = null, int skipDirection = 1)
+        {
+            // Немедленно отменяем подвисшую предыдущую загрузку ДО ожидания семафора
+            CancelCurrentLoad();
+
             // Ограничиваем количество одновременных вызовов PlayTrack
-            if (!await _playTrackSemaphore.WaitAsync(TimeSpan.FromSeconds(5)))
+            if (!await _playTrackSemaphore.WaitAsync(TimeSpan.FromSeconds(8)))
             {
                 System.Diagnostics.Debug.WriteLine("[TrackSwitch] PlayTrack semaphore timeout");
                 return;
@@ -792,13 +864,18 @@ namespace VK_UI3.Services
                 if (iVKGetAudio == null)
                     return;
 
-                _tokenSource?.Cancel();
-                _tokenSource?.Dispose();
-                _tokenSource = new();
+                CancellationToken loadToken;
+                lock (_ctsLock)
+                {
+                    try { _tokenSource?.Dispose(); } catch { }
+                    _tokenSource = new CancellationTokenSource();
+                    loadToken = _tokenSource.Token;
+                }
 
                 // Отменяем предзагрузку предыдущего следующего трека
-                _nextTrackTokenSource?.Cancel();
-                _nextTrackTokenSource?.Dispose();
+                try { _nextTrackTokenSource?.Cancel(); } catch { }
+                try { _nextTrackTokenSource?.Dispose(); } catch { }
+                _nextTrackTokenSource = null;
                 _nextTrack = null;
 
                 // Кроссфейд: плавно убавляем громкость текущего трека перед переключением
@@ -813,42 +890,72 @@ namespace VK_UI3.Services
                     }
                 }
 
+                if (loadToken.IsCancellationRequested)
+                    return;
+
                 _mediaPlayer.Position = new TimeSpan(0);
                 _mediaPlayer.Source = null;
 
                 await EnsureTrackListLoaded();
 
-                if (iVKGetAudio.listAudio.Count == 0) return;
+                if (loadToken.IsCancellationRequested)
+                    return;
+
+                if (iVKGetAudio.listAudio.Count == 0 && (iVKGetAudio.countTracks ?? 0) <= 0)
+                    return;
 
                 if (v != null && iVKGetAudio.currentTrack == null)
                     iVKGetAudio.currentTrack = (long)v;
 
-                var trackdata = await _TrackDataThisGet(true);
-                if (trackdata == null)
-                    trackdata = PlayingTrack;
+                int totalTracks = (iVKGetAudio.shuffle && iVKGetAudio.shuffleList?.Count > 0)
+                    ? iVKGetAudio.shuffleList.Count
+                    : (int)(iVKGetAudio.countTracks > 0 ? iVKGetAudio.countTracks.Value : iVKGetAudio.listAudio.Count);
+                int maxAttempts = Math.Clamp(totalTracks, 1, 30);
 
-                if (trackdata == null)
-                    return;
-
-                SendPlaybackStatistics(trackdata);
-                SendVKStartEvent(trackdata);
-                SetVKStatus(trackdata);
-                UpdateSystemMediaDisplay(PlayingTrack);
-
-                if (ShouldSkipTrack(trackdata))
+                for (int attempt = 0; attempt < maxAttempts; attempt++)
                 {
-                    PlayNextTrack();
-                    return;
-                }
+                    if (loadToken.IsCancellationRequested)
+                        return;
 
-                try
-                {
-                    await LoadAndPlayTrack(trackdata, position);
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[TrackSwitch] Error in PlayTrack loading track: {ex.Message}");
-                    // Не пробрасываем исключение дальше — приложение не должно падать
+                    var trackdata = await _TrackDataThisGet(true);
+                    if (loadToken.IsCancellationRequested)
+                        return;
+
+                    if (trackdata == null || ShouldSkipTrack(trackdata))
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[TrackSwitch] Skipping unavailable/blocked track (attempt {attempt + 1}/{maxAttempts}): {trackdata?.audio?.Title ?? "null"}");
+                        if (attempt + 1 >= maxAttempts)
+                            break;
+
+                        AdvanceTrackIndex(skipDirection);
+                        position = null;
+                        continue;
+                    }
+
+                    bool loaded = await LoadAndPlayTrack(trackdata, position, autoPlay: true, cancellationToken: loadToken);
+                    if (loadToken.IsCancellationRequested)
+                        return;
+
+                    if (loaded)
+                    {
+                        Interlocked.Exchange(ref _consecutiveMediaFailedCount, 0);
+                        SendPlaybackStatistics(trackdata);
+                        SendVKStartEvent(trackdata);
+                        SetVKStatus(trackdata);
+                        return;
+                    }
+
+                    System.Diagnostics.Debug.WriteLine($"[TrackSwitch] Failed to load track (attempt {attempt + 1}/{maxAttempts}), skipping: {trackdata.audio?.Title}");
+                    if (trackdata.NumberInList.HasValue)
+                    {
+                        iVKGetAudio?.InvalidateDirectTrackCache(trackdata.NumberInList.Value);
+                    }
+
+                    if (attempt + 1 >= maxAttempts)
+                        break;
+
+                    AdvanceTrackIndex(skipDirection);
+                    position = null;
                 }
             }
             finally
@@ -1079,19 +1186,41 @@ namespace VK_UI3.Services
             }
         }
 
+        public static bool IsTrackUnavailable(ExtendedAudio? trackdata)
+        {
+            var audio = trackdata?.audio;
+            if (audio == null) return true;
+            if (audio.ContentRestricted.HasValue && audio.ContentRestricted.Value != 0) return true;
+            if (audio is MusicX.Core.Models.Audio ma && !ma.IsAvailable) return true;
+
+            try
+            {
+                if (TrackCacheManager.IsTrackCached(audio.OwnerId, audio.Id))
+                    return false;
+            }
+            catch { }
+
+            string? urlStr = audio.Url?.ToString();
+            if (string.IsNullOrWhiteSpace(urlStr)) return true;
+            if (urlStr.Contains("audio_api_unavailable", StringComparison.OrdinalIgnoreCase)) return true;
+            if (!Uri.TryCreate(urlStr, UriKind.Absolute, out _)) return true;
+
+            return false;
+        }
+
         private static bool ShouldSkipTrack(ExtendedAudio trackdata)
         {
-            return trackdata?.audio == null ||
-                   trackdata.audio.Url == null ||
+            return IsTrackUnavailable(trackdata) ||
                    new DB.SkipPerformerDB().skipIsSet(trackdata.audio.Artist);
         }
 
         // Храним ссылку на текущий хендлер MediaOpened для кеширования, чтобы отписывать старый
         private static Windows.Foundation.TypedEventHandler<Windows.Media.Playback.MediaPlayer, object> _currentCacheOnOpenHandler = null;
 
-        private static async Task LoadAndPlayTrack(ExtendedAudio trackdata, TimeSpan? position, bool autoPlay = true)
+        private static async Task<bool> LoadAndPlayTrack(ExtendedAudio trackdata, TimeSpan? position, bool autoPlay = true, CancellationToken cancellationToken = default)
         {
-            System.Diagnostics.Debug.WriteLine($"[TrackSwitch] LoadAndPlayTrack started for track: {trackdata.audio.Title}");
+            System.Diagnostics.Debug.WriteLine($"[TrackSwitch] LoadAndPlayTrack started for track: {trackdata?.audio?.Title}");
+            if (trackdata?.audio == null) return false;
 
             // Освобождаем предыдущие ресурсы перед загрузкой нового трека
             if (_mediaPlayer.Source is MediaPlaybackItem oldItem)
@@ -1107,9 +1236,6 @@ namespace VK_UI3.Services
                 _currentCacheOnOpenHandler = null;
             }
 
-            // Создаем новый CancellationToken для этой операции
-            var loadCancellationToken = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-
             try
             {
                 // Проверяем кеш треков
@@ -1117,42 +1243,12 @@ namespace VK_UI3.Services
                 long ownerId = (long)trackdata.audio.OwnerId;
                 long audioId = (long)trackdata.audio.Id;
 
-                Windows.Media.Core.MediaSource mediaSource = null;
-                string? cachedPath = null;
-
-                cachedPath = await TrackCacheManager.GetCachedTrackPathAsync(ownerId, audioId);
-                if (cachedPath != null)
+                string? cachedPath = await TrackCacheManager.GetCachedTrackPathAsync(ownerId, audioId);
+                if (cachedPath != null && File.Exists(cachedPath))
                 {
-                    if (File.Exists(cachedPath))
-                    {
-                        isCachedTrack = true;
-                        System.Diagnostics.Debug.WriteLine($"[TrackCache] Using cached track: {cachedPath}");
-                    }
+                    isCachedTrack = true;
+                    System.Diagnostics.Debug.WriteLine($"[TrackCache] Using cached track: {cachedPath}");
                 }
-
-                if (isCachedTrack)
-                {
-                    // Используем file:// URI для локальных файлов — это более надёжный способ,
-                    // чем StorageFile, который может требовать дополнительных разрешений
-                    var fileUri = new Uri("file:///" + cachedPath.Replace('\\', '/'));
-                    mediaSource = Windows.Media.Core.MediaSource.CreateFromUri(fileUri);
-                }
-                else
-                {
-                    var trackUri = new Uri(trackdata.audio.Url.ToString());
-                    mediaSource = Windows.Media.Core.MediaSource.CreateFromUri(trackUri);
-                }
-
-                var mediaPlaybackItem = new Windows.Media.Playback.MediaPlaybackItem(mediaSource);
-
-                // Подписываемся на события для корректной очистки
-                mediaPlaybackItem.AudioTracksChanged += MediaPlaybackItem_AudioTracksChanged;
-                mediaPlaybackItem.TimedMetadataTracksChanged += MediaPlaybackItem_TimedMetadataTracksChanged;
-
-                PlayingTrack = trackdata;
-                _mediaPlayer.Pause();
-
-                System.Diagnostics.Debug.WriteLine($"[TrackSwitch] Before LoadWithMediaSources/LoadBasicMediaItem");
 
                 bool ffmpegExists = new CheckFFmpeg().IsExist();
                 bool useFfmpeg = true;
@@ -1166,15 +1262,38 @@ namespace VK_UI3.Services
                 if (ffmpegExists && useFfmpeg)
                 {
                     System.Diagnostics.Debug.WriteLine($"[TrackSwitch] Using FFmpeg path (cached={isCachedTrack})");
-                    await LoadWithMediaSources(trackdata);
+                    bool ok = await LoadWithMediaSources(trackdata, cancellationToken);
+                    if (!ok || cancellationToken.IsCancellationRequested)
+                        return false;
                 }
                 else
                 {
                     System.Diagnostics.Debug.WriteLine($"[TrackSwitch] Using basic media item path");
+                    Windows.Media.Core.MediaSource? mediaSource = null;
+                    if (isCachedTrack && cachedPath != null)
+                    {
+                        var fileUri = new Uri("file:///" + cachedPath.Replace('\\', '/'));
+                        mediaSource = Windows.Media.Core.MediaSource.CreateFromUri(fileUri);
+                    }
+                    else if (trackdata.audio.Url != null &&
+                             Uri.TryCreate(trackdata.audio.Url.ToString(), UriKind.Absolute, out var trackUri))
+                    {
+                        mediaSource = Windows.Media.Core.MediaSource.CreateFromUri(trackUri);
+                    }
+
+                    if (mediaSource == null)
+                        return false;
+
+                    var mediaPlaybackItem = new Windows.Media.Playback.MediaPlaybackItem(mediaSource);
+                    mediaPlaybackItem.AudioTracksChanged += MediaPlaybackItem_AudioTracksChanged;
+                    mediaPlaybackItem.TimedMetadataTracksChanged += MediaPlaybackItem_TimedMetadataTracksChanged;
                     LoadBasicMediaItem(trackdata, mediaPlaybackItem);
                 }
 
-                System.Diagnostics.Debug.WriteLine($"[TrackSwitch] After LoadWithMediaSources/LoadBasicMediaItem");
+                if (cancellationToken.IsCancellationRequested)
+                    return false;
+
+                PlayingTrack = trackdata;
 
                 if (position != null)
                 {
@@ -1203,7 +1322,7 @@ namespace VK_UI3.Services
                     _mediaPlayer.Pause();
                 }
 
-                 // Плавно возвращаем громкость к уровню пользователя (кроссфейд)
+                // Плавно возвращаем громкость к уровню пользователя (кроссфейд)
                 if (IsCrossfadeEnabled() && autoPlay)
                 {
                     StopCrossfade(restoreFullVolume: false);
@@ -1215,11 +1334,11 @@ namespace VK_UI3.Services
                     _fadeMultiplier = 1.0;
                     ApplyEffectiveVolume();
                 }
-                
+
                 System.Diagnostics.Debug.WriteLine($"[TrackSwitch] LoadAndPlayTrack completed for track: {trackdata.audio.Title}");
 
                 // Если кеш включён и трек не был в кеше — сохраняем в фоне сразу после начала проигрывания
-                if (CacheSettingsManager.IsTrackCacheEnabled() && !isCachedTrack)
+                if (CacheSettingsManager.IsTrackCacheEnabled() && !isCachedTrack && trackdata.audio.Url != null)
                 {
                     var url = trackdata.audio.Url;
                     var capturedOwnerId = ownerId;
@@ -1244,11 +1363,12 @@ namespace VK_UI3.Services
 
                 // Начинаем предзагрузку следующих 5 треков очереди (метаданные + аудиокэш)
                 _ = PreloadNextQueueAsync(5);
+                return true;
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[TrackSwitch] Error in LoadAndPlayTrack: {ex.Message}");
-                // Не пробрасываем исключение — приложение не должно падать
+                return false;
             }
         }
 
@@ -1316,11 +1436,15 @@ namespace VK_UI3.Services
             }
         }
 
-        private static async Task LoadWithMediaSources(ExtendedAudio trackdata)
+        private static async Task<bool> LoadWithMediaSources(ExtendedAudio trackdata, CancellationToken cancellationToken = default)
         {
+            var token = cancellationToken == CancellationToken.None
+                ? (_tokenSource?.Token ?? CancellationToken.None)
+                : cancellationToken;
+
             System.Diagnostics.Debug.WriteLine($"[MemoryLeakDebug] LoadWithMediaSources started for track: {trackdata.audio.Title}");
             var allSourcesTask = Task.WhenAll(_mediaSources.Select(b =>
-                b.OpenWithMediaPlayerAsync(_mediaPlayer, trackdata.audio, _tokenSource.Token, equalizer: _equalizer)));
+                b.OpenWithMediaPlayerAsync(_mediaPlayer, trackdata.audio, token, equalizer: _equalizer)));
 
             try
             {
@@ -1330,20 +1454,19 @@ namespace VK_UI3.Services
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[MemoryLeakDebug] LoadWithMediaSources failed for track: {trackdata.audio.Title}: {ex.Message}");
-                if (allSourcesTask.IsCanceled ||
-                    allSourcesTask.Exception?.InnerExceptions.All(b => b is OperationCanceledException) is true)
-                    return;
-
-                // Не пробрасываем исключение — приложение не должно падать
-                return;
+                return false;
             }
+
+            if (token.IsCancellationRequested)
+                return false;
 
             if (!allSourcesTask.Result.Any(b => b))
             {
                 System.Diagnostics.Debug.WriteLine($"[MemoryLeakDebug] No sources succeeded for track: {trackdata.audio.Title}");
-                PlayNextTrack();
-                return;
+                return false;
             }
+
+            return true;
         }
 
         private static void LoadBasicMediaItem(ExtendedAudio trackdata, MediaPlaybackItem mediaPlaybackItem)
@@ -1578,9 +1701,9 @@ namespace VK_UI3.Services
                     }
 
                     if (token.IsCancellationRequested || iVKGetAudio != ivk) return;
-                    if (track?.audio == null) continue;
+                    if (IsTrackUnavailable(track)) continue;
 
-                    if (offset == 1)
+                    if (_nextTrack == null)
                     {
                         _nextTrack = track;
                     }

@@ -63,7 +63,44 @@ public class VkMediaSource : MediaSourceBase
         if (track.AacStream?.Url != null)
             urls.Add(track.AacStream.Url.ToString());
 
-        return urls.Where(u => !string.IsNullOrEmpty(u)).Distinct().ToList();
+        return urls
+            .Where(u => !string.IsNullOrWhiteSpace(u) &&
+                        !u.Contains("audio_api_unavailable", StringComparison.OrdinalIgnoreCase))
+            .Distinct()
+            .ToList();
+    }
+
+    private static void TryApplyThumbnail(Audio track, MediaPlaybackItem playbackItem)
+    {
+        if (playbackItem == null || track == null) return;
+
+        try
+        {
+            MediaItemDisplayProperties props = playbackItem.GetDisplayProperties();
+            props.Type = Windows.Media.MediaPlaybackType.Music;
+            props.MusicProperties.Title = track.Title ?? "";
+            props.MusicProperties.AlbumArtist = track.Artist ?? "";
+
+            var thumb = track.Album?.Thumb ?? track.Thumb;
+            string? thumbUrl = thumb?.Photo600
+                ?? thumb?.Photo270
+                ?? thumb?.Photo300
+                ?? thumb?.Photo135
+                ?? thumb?.Photo68
+                ?? thumb?.Photo34;
+
+            if (!string.IsNullOrWhiteSpace(thumbUrl) && Uri.TryCreate(thumbUrl, UriKind.Absolute, out var uri))
+            {
+                props.Thumbnail = RandomAccessStreamReference.CreateFromUri(uri);
+            }
+            else
+            {
+                props.Thumbnail = null;
+            }
+
+            playbackItem.ApplyDisplayProperties(props);
+        }
+        catch { }
     }
 
     public override async Task<bool> OpenWithMediaPlayerAsync(MediaPlayer player, Audio track,
@@ -78,8 +115,12 @@ public class VkMediaSource : MediaSourceBase
 
             try
             {
+                using var urlTimeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                urlTimeoutCts.CancelAfter(TimeSpan.FromSeconds(12));
+                var urlToken = urlTimeoutCts.Token;
+
                 System.Diagnostics.Debug.WriteLine($"[VkMediaSource] Trying playback url: {url}");
-                var rtMediaSource = await CreateWinRtMediaSource(url, cancellationToken: cancellationToken);
+                var rtMediaSource = await CreateWinRtMediaSource(url, cancellationToken: urlToken);
 
                 var eq = "";
                 if (equalizer != null)
@@ -91,7 +132,7 @@ public class VkMediaSource : MediaSourceBase
                     }
                 }
 
-                await rtMediaSource.OpenWithMediaPlayerAsync(player).AsTask(cancellationToken);
+                await rtMediaSource.OpenWithMediaPlayerAsync(player).AsTask(urlToken);
 
                 try
                 {
@@ -111,29 +152,7 @@ public class VkMediaSource : MediaSourceBase
                 }
                 catch { }
 
-                var playbackItem = player.Source as MediaPlaybackItem;
-
-                MediaItemDisplayProperties props = playbackItem.GetDisplayProperties();
-                props.Type = Windows.Media.MediaPlaybackType.Music;
-                props.MusicProperties.Title = track.Title;
-                props.MusicProperties.AlbumArtist = track.Artist;
-
-                if (track.Album != null && track.Album.Thumb != null)
-                {
-                    RandomAccessStreamReference imageStreamRef = RandomAccessStreamReference.CreateFromUri(new Uri(
-                        track.Album.Thumb.Photo600 ??
-                        track.Album.Thumb.Photo270 ??
-                        track.Album.Thumb.Photo300
-                        ));
-
-                    props.Thumbnail = imageStreamRef;
-                    playbackItem.ApplyDisplayProperties(props);
-                }
-                else
-                {
-                    props.Thumbnail = null;
-                    playbackItem.ApplyDisplayProperties(props);
-                }
+                TryApplyThumbnail(track, player.Source as MediaPlaybackItem);
 
                 RegisterSourceObjectReference(player, rtMediaSource);
 
@@ -167,9 +186,13 @@ public class VkMediaSource : MediaSourceBase
 
                 return true;
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 throw;
+            }
+            catch (OperationCanceledException tex)
+            {
+                _logger.Warn(tex, $"Timed out opening winrt decoder for url: {url}");
             }
             catch (Exception e)
             {
@@ -204,30 +227,14 @@ public class VkMediaSource : MediaSourceBase
                         return CreateMediaPlaybackItem(file);
                     }, cancellationToken);
 
-                    MediaItemDisplayProperties props = playbackItem.GetDisplayProperties();
-                    props.Type = Windows.Media.MediaPlaybackType.Music;
-                    props.MusicProperties.Title = track.Title;
-                    props.MusicProperties.AlbumArtist = track.Artist;
-
-                    if (track.Album != null && track.Album.Thumb != null)
-                    {
-                        RandomAccessStreamReference imageStreamRef = RandomAccessStreamReference.CreateFromUri(new Uri(
-                            track.Album.Thumb.Photo600 ??
-                            track.Album.Thumb.Photo270 ??
-                            track.Album.Thumb.Photo300
-                            ));
-
-                        props.Thumbnail = imageStreamRef;
-                        playbackItem.ApplyDisplayProperties(props);
-                    }
-                    else
-                    {
-                        props.Thumbnail = null;
-                        playbackItem.ApplyDisplayProperties(props);
-                    }
+                    TryApplyThumbnail(track, playbackItem);
 
                     player.Source = playbackItem;
                     return true;
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
                 }
                 catch (Exception fallbackEx)
                 {
