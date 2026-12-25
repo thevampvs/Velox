@@ -30,7 +30,8 @@
             <!-- Включение конфетти -->
             <local:ConfettiSetting
                 AutomationProperties.HelpText="Включает или выключает непрерывную анимацию конфетти в приложении"
-                AutomationProperties.Name="Включить конфетти" />
+                AutomationProperties.Name="Включить конфетти"
+                ToolTipService.ToolTip="Запускает периодический салют конфетти поверх всего окна (клики проходят сквозь него)." />
 
             <!-- Выбор пресета -->
             <StackPanel>
@@ -40,26 +41,31 @@
                     Text="Пресет" />
                 <local:ConfettiPresetSetting
                     AutomationProperties.HelpText="Выберите тип анимации конфетти: FireBasic, FireRandomDirection, FireRealistic, FireFireworks, FireStars, FireSnow, FireSchoolPride или Custom"
-                    AutomationProperties.Name="Выбор пресета конфетти" />
+                    AutomationProperties.Name="Выбор пресета конфетти"
+                    ToolTipService.ToolTip="Выбор стиля салюта конфетти. «Custom» использует ручные параметры ниже." />
             </StackPanel>
 
             <!-- Кнопки управления -->
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <local:ConfettiManualFireButton
                     AutomationProperties.HelpText="Запускает анимацию конфетти с выбранным пресетом"
-                    AutomationProperties.Name="Запустить конфетти сейчас" />
+                    AutomationProperties.Name="Запустить конфетти сейчас"
+                    ToolTipService.ToolTip="Разово запускает конфетти с выбранным пресетом." />
                 <local:ConfettiStopButton
                     AutomationProperties.HelpText="Немедленно останавливает текущую анимацию конфетти"
-                    AutomationProperties.Name="Выключить конфетти" />
+                    AutomationProperties.Name="Выключить конфетти"
+                    ToolTipService.ToolTip="Останавливает таймер автоматического запуска конфетти." />
                 <local:ConfettiResetButton
                     AutomationProperties.HelpText="Сбрасывает все настройки конфетти на значения по умолчанию"
-                    AutomationProperties.Name="Сбросить настройки конфетти" />
+                    AutomationProperties.Name="Сбросить настройки конфетти"
+                    ToolTipService.ToolTip="Возвращает все параметры конфетти к значениям по умолчанию." />
             </StackPanel>
 
             <!-- Режим случайных цветов -->
             <local:ConfettiRandomColorSetting
                 AutomationProperties.HelpText="Включает или выключает случайные цвета для конфетти. При включении цвета будут выбираться случайным образом."
-                AutomationProperties.Name="Случайные цвета конфетти" />
+                AutomationProperties.Name="Случайные цвета конфетти"
+                ToolTipService.ToolTip="Использует разноцветное конфетти вместо одного выбранного цвета." />
 
             <!-- Выбор цвета -->
             <StackPanel>
@@ -69,13 +75,15 @@
                     Text="Цвет конфетти" />
                 <local:ConfettiColorSetting HorizontalAlignment="Left"
                     AutomationProperties.HelpText="Выберите цвет конфетти. Если включен режим случайных цветов, этот цвет игнорируется."
-                    AutomationProperties.Name="Палитра цвета конфетти" />
+                    AutomationProperties.Name="Палитра цвета конфетти"
+                    ToolTipService.ToolTip="Цвет частиц конфетти для пресета Custom (если выключены случайные цвета)." />
             </StackPanel>
 
             <!-- Случайное место вылета -->
             <local:ConfettiRandomOriginSetting
                 AutomationProperties.HelpText="Включает или выключает случайное место появления конфетти. При включении конфетти будут вылетать из случайных точек на экране."
-                AutomationProperties.Name="Случайное место вылета конфетти" />
+                AutomationProperties.Name="Случайное место вылета конфетти"
+                ToolTipService.ToolTip="Выстреливает конфетти из случайных точек экрана вместо центра." />
 
             <!-- Количество частиц -->
             <StackPanel>
@@ -85,7 +93,8 @@
                     Text="Количество частиц" />
                 <local:ConfettiParticleCountSetting
                     AutomationProperties.HelpText="Устанавливает количество частиц конфетти от 1 до 500"
-                    AutomationProperties.Name="Слайдер количества частиц" />
+                    AutomationProperties.Name="Слайдер количества частиц"
+                    ToolTipService.ToolTip="Количество частиц в одном залпе (пресет Custom)." />
             </StackPanel>
 
             <!-- Угол вылета -->
@@ -96,7 +105,8 @@
                     Text="Угол вылета (°)" />
                 <local:ConfettiAngleSetting
                     AutomationProperties.HelpText="Устанавливает угол вылета конфетти от 0 до 360 градусов"
-                    AutomationProperties.Name="Слайдер угла вылета" />
+                    AutomationProperties.Name="Слайдер угла вылета"
+                    ToolTipService.ToolTip="Направление вылета частиц в градусах (пресет Custom)." />
             </StackPanel>
 
             <!-- Разброс -->
@@ -107,7 +117,8 @@
                     Text="Разброс (°)" />
                 <local:ConfettiSpreadSetting
                     AutomationProperties.HelpText="Устанавливает разброс конфетти от 0 до 360 градусов"
-                    AutomationProperties.Name="Слайдер разброса" />
+                    AutomationProperties.Name="Слайдер разброса"
+                    ToolTipService.ToolTip="Ширина веера разлёта частиц в градусах (пресет Custom)." />
             </StackPanel>
 
             <!-- Скорость -->
@@ -118,7 +129,8 @@
                     Text="Скорость" />
                 <local:ConfettiStartVelocitySetting
                     AutomationProperties.HelpText="Устанавливает начальную скорость частиц конфетти от 1 до 100"
-                    AutomationProperties.Name="Слайдер скорости" />
+                    AutomationProperties.Name="Слайдер скорости"
+                    ToolTipService.ToolTip="Начальная сила/скорость вылета частиц (пресет Custom)." />
             </StackPanel>
 
             <!-- Гравитация -->
@@ -129,7 +141,8 @@
                     Text="Гравитация" />
                 <local:ConfettiGravitySetting
                     AutomationProperties.HelpText="Устанавливает гравитацию для частиц конфетти от 0 до 5"
-                    AutomationProperties.Name="Слайдер гравитации" />
+                    AutomationProperties.Name="Слайдер гравитации"
+                    ToolTipService.ToolTip="Насколько быстро частицы падают вниз (пресет Custom)." />
             </StackPanel>
 
             <!-- Дрифт -->
@@ -140,7 +153,8 @@
                     Text="Дрифт" />
                 <local:ConfettiDriftSetting
                     AutomationProperties.HelpText="Устанавливает горизонтальный дрифт частиц конфетти от -2 до 2"
-                    AutomationProperties.Name="Слайдер дрифта" />
+                    AutomationProperties.Name="Слайдер дрифта"
+                    ToolTipService.ToolTip="Боковой снос частиц ветром влево или вправо (пресет Custom)." />
             </StackPanel>
 
             <!-- Длительность жизни -->
@@ -151,7 +165,8 @@
                     Text="Длительность жизни (тики)" />
                 <local:ConfettiTicksSetting
                     AutomationProperties.HelpText="Устанавливает длительность жизни частиц конфетти в тиках от 10 до 500"
-                    AutomationProperties.Name="Слайдер длительности жизни" />
+                    AutomationProperties.Name="Слайдер длительности жизни"
+                    ToolTipService.ToolTip="Сколько кадров частицы остаются видимыми (пресет Custom)." />
             </StackPanel>
 
             <!-- Масштаб -->
@@ -162,7 +177,8 @@
                     Text="Масштаб" />
                 <local:ConfettiScalarSetting
                     AutomationProperties.HelpText="Устанавливает масштаб частиц конфетти от 0.1 до 3"
-                    AutomationProperties.Name="Слайдер масштаба" />
+                    AutomationProperties.Name="Слайдер масштаба"
+                    ToolTipService.ToolTip="Размер каждой частицы конфетти (пресет Custom)." />
             </StackPanel>
 
             <!-- Формы частиц -->
@@ -170,7 +186,8 @@
 
                 <local:ConfettiShapesSetting
                     AutomationProperties.HelpText="Выберите форму частиц конфетти: квадраты, круги, звёзды или их комбинации"
-                    AutomationProperties.Name="Выбор форм частиц конфетти" />
+                    AutomationProperties.Name="Выбор форм частиц конфетти"
+                    ToolTipService.ToolTip="Формы частиц для пресета Custom (квадраты, круги, звёзды)." />
             </StackPanel>
 
             <!-- Интервал непрерывного режима -->
@@ -181,7 +198,8 @@
                     Text="Интервал (сек)" />
                 <local:ConfettiContinuousIntervalSetting
                     AutomationProperties.HelpText="Устанавливает интервал между запусками конфетти в непрерывном режиме от 1 до 60 секунд"
-                    AutomationProperties.Name="Слайдер интервала" />
+                    AutomationProperties.Name="Слайдер интервала"
+                    ToolTipService.ToolTip="Пауза в секундах между автоматическими залпами конфетти." />
             </StackPanel>
         </StackPanel>
     </Expander.Content>

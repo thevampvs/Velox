@@ -32,7 +32,8 @@
                 <ComboBox
                     x:Name="MainAmbientStyleCombo"
                     HorizontalAlignment="Stretch"
-                    SelectionChanged="MainAmbientStyleCombo_SelectionChanged">
+                    SelectionChanged="MainAmbientStyleCombo_SelectionChanged"
+                    ToolTipService.ToolTip="Включает анимированное фоновое свечение интерфейса в цвет обложки или акцента.">
                     <ComboBoxItem Content="Выключено" Tag="off" />
                     <ComboBoxItem Content="Мягкое свечение (Aura)" Tag="aura" />
                     <ComboBoxItem Content="Плавающие пятна (Blobs)" Tag="blobs" />
@@ -54,7 +55,8 @@
                         Minimum="10"
                         Maximum="100"
                         StepFrequency="5"
-                        ValueChanged="MainAmbientIntensitySlider_ValueChanged" />
+                        ValueChanged="MainAmbientIntensitySlider_ValueChanged"
+                        ToolTipService.ToolTip="Регулирует общую прозрачность и заметность фонового свечения." />
 
                     <Grid>
                         <TextBlock Text="Размер пятен / свечения" />
@@ -69,7 +71,8 @@
                         Minimum="50"
                         Maximum="200"
                         StepFrequency="10"
-                        ValueChanged="MainAmbientSizeSlider_ValueChanged" />
+                        ValueChanged="MainAmbientSizeSlider_ValueChanged"
+                        ToolTipService.ToolTip="Изменяет масштаб цветовых пятен и ореолов фонового свечения." />
 
                     <Grid>
                         <TextBlock Text="Скорость движения" />
@@ -84,14 +87,16 @@
                         Minimum="25"
                         Maximum="250"
                         StepFrequency="5"
-                        ValueChanged="MainAmbientSpeedSlider_ValueChanged" />
+                        ValueChanged="MainAmbientSpeedSlider_ValueChanged"
+                        ToolTipService.ToolTip="Управляет скоростью плавного движения и перетекания фонового свечения." />
 
                     <ToggleSwitch
                         x:Name="FullScreenAmbientToggle"
                         Header="Использовать Ambient-свечение в полноэкранном режиме"
                         OnContent="Включено"
                         OffContent="Выключено"
-                        Toggled="FullScreenAmbientToggle_Toggled" />
+                        Toggled="FullScreenAmbientToggle_Toggled"
+                        ToolTipService.ToolTip="Отображает выбранный стиль Ambient-свечения на фоне полноэкранного плеера." />
                 </StackPanel>
             </StackPanel>
 
@@ -104,7 +109,8 @@
                     Header="Эффект «Жидкое стекло» (Liquid Glass)"
                     OnContent="Включено"
                     OffContent="Выключено"
-                    Toggled="LiquidGlassToggle_Toggled" />
+                    Toggled="LiquidGlassToggle_Toggled"
+                    ToolTipService.ToolTip="Добавляет стеклянный блик и полупрозрачный перелив к нижней панели плеера." />
 
                 <StackPanel x:Name="LiquidGlassIntensityPanel" Spacing="4">
                     <Grid>
@@ -120,7 +126,8 @@
                         Minimum="20"
                         Maximum="100"
                         StepFrequency="5"
-                        ValueChanged="LiquidGlassIntensitySlider_ValueChanged" />
+                        ValueChanged="LiquidGlassIntensitySlider_ValueChanged"
+                        ToolTipService.ToolTip="Настраивает яркость стеклянного блика эффекта Liquid Glass." />
                 </StackPanel>
             </StackPanel>
 
@@ -135,7 +142,8 @@
                     Header="3D-параллакс обложки за курсором"
                     OnContent="Включено"
                     OffContent="Выключено"
-                    Toggled="ParallaxToggle_Toggled" />
+                    Toggled="ParallaxToggle_Toggled"
+                    ToolTipService.ToolTip="Слегка наклоняет обложку трека в полноэкранном плеере при движении мыши." />
 
                 <StackPanel x:Name="ParallaxStrengthPanel" Spacing="4">
                     <Grid>
@@ -151,7 +159,8 @@
                         Minimum="4"
                         Maximum="18"
                         StepFrequency="1"
-                        ValueChanged="ParallaxStrengthSlider_ValueChanged" />
+                        ValueChanged="ParallaxStrengthSlider_ValueChanged"
+                        ToolTipService.ToolTip="Задаёт максимальный угол 3D-наклона обложки при наведении курсора." />
                 </StackPanel>
 
                 <StackPanel Spacing="4">
@@ -159,7 +168,8 @@
                     <ComboBox
                         x:Name="CoverBeatStyleCombo"
                         HorizontalAlignment="Stretch"
-                        SelectionChanged="CoverBeatStyleCombo_SelectionChanged">
+                        SelectionChanged="CoverBeatStyleCombo_SelectionChanged"
+                        ToolTipService.ToolTip="Определяет, как обложка в полноэкранном плеере реагирует на удары бита и частоты эквалайзера.">
                         <ComboBoxItem Content="Выключено" Tag="off" />
                         <ComboBoxItem Content="Пульс обложки + цветная рамка (по умолчанию)" Tag="pulse" />
                         <ComboBoxItem Content="Жидкое вытягивание в бока + рамка" Tag="stretch" />
@@ -172,7 +182,8 @@
                     Header="Свечение контура обложки в такт басу"
                     OnContent="Включено"
                     OffContent="Выключено"
-                    Toggled="BassGlowToggle_Toggled" />
+                    Toggled="BassGlowToggle_Toggled"
+                    ToolTipService.ToolTip="Включает пульсирующую цветную рамку/ореол вокруг обложки в полноэкранном плеере." />
 
                 <StackPanel x:Name="BassGlowIntensityPanel" Spacing="4">
                     <Grid>
@@ -188,7 +199,8 @@
                         Minimum="20"
                         Maximum="100"
                         StepFrequency="5"
-                        ValueChanged="BassGlowIntensitySlider_ValueChanged" />
+                        ValueChanged="BassGlowIntensitySlider_ValueChanged"
+                        ToolTipService.ToolTip="Регулирует силу свечения контура обложки на низких частотах." />
                 </StackPanel>
             </StackPanel>
 
@@ -203,7 +215,8 @@
                     <ComboBox
                         x:Name="KaraokeModeCombo"
                         HorizontalAlignment="Stretch"
-                        SelectionChanged="KaraokeModeCombo_SelectionChanged">
+                        SelectionChanged="KaraokeModeCombo_SelectionChanged"
+                        ToolTipService.ToolTip="Выбирает стиль подсветки активной строки синхронизированного текста." >
                         <ComboBoxItem Content="Плавная заливка строки (Smooth Sweep)" Tag="sweep" />
                         <ComboBoxItem Content="Пословная подсветка (Karaoke Words)" Tag="word" />
                         <ComboBoxItem Content="Классический (целая строка)" Tag="line" />
@@ -215,7 +228,8 @@
                     <ComboBox
                         x:Name="KaraokeColorCombo"
                         HorizontalAlignment="Stretch"
-                        SelectionChanged="KaraokeColorCombo_SelectionChanged">
+                        SelectionChanged="KaraokeColorCombo_SelectionChanged"
+                        ToolTipService.ToolTip="Задаёт цвет подсветки текущей строки караоке-текста.">
                         <ComboBoxItem Content="Акцент обложки / темы" Tag="accent" />
                         <ComboBoxItem Content="Белоснежный" Tag="white" />
                         <ComboBoxItem Content="Тёплый золотой" Tag="gold" />

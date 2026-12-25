@@ -89,7 +89,7 @@
                                 HorizontalContentAlignment="Stretch"
                                 Header="История изменений (Чейнджлог)">
                                 <StackPanel Margin="5,0,5,10" Spacing="12">
-                                    <!-- Версия 1.0.4 -->
+                                    <!-- Версия 1.1.7 -->
                                     <Border
                                         Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
                                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -101,6 +101,193 @@
                                                 FontWeight="Bold"
                                                 FontSize="15"
                                                 Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                Text="Версия 1.1.7 — 2026-12-25" />
+
+                                            <TextBlock FontWeight="SemiBold" FontSize="13" Text="❄️ Снежинки, конфетти и подсказки в настройках" Margin="0,4,0,0" />
+                                            <TextBlock Text="• Отключён автозапуск снежинок по умолчанию (исправлен рассинхрон с галочкой в настройках), добавлены защита при загрузке, корректная отписка от рендера и скрытие при остановке." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Снежинки и конфетти перенесены поверх всего интерфейса и не перехватывают клики — теперь они видны по всему окну, а не только в заголовке." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Конфетти переведено на прозрачный XAML Canvas-движок частиц (убран тёмный DirectX-слой поверх окна) с поддержкой всех пресетов, лимитом до 450 частиц и мгновенным первым залпом при включении." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Добавлены всплывающие подсказки при наведении на настройки оформления, визуальных эффектов, снежинок и конфетти (включая пояснение для «Цветного свечения плеера»)." TextWrapping="Wrap" />
+
+                                            <TextBlock FontWeight="SemiBold" FontSize="13" Text="📋 История изменений в настройках" Margin="0,4,0,0" />
+                                            <TextBlock Text="• Встроенный раздел «История изменений (Чейнджлог)» обновлён и теперь содержит все версии с 1.1.0 по 1.1.7." TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Версия 1.1.6 -->
+                                    <Border
+                                        Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="14">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock
+                                                FontWeight="Bold"
+                                                FontSize="15"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Text="Версия 1.1.6 — 2026-12-25" />
+
+                                            <TextBlock FontWeight="SemiBold" FontSize="13" Text="🎵 Определение бита и 10-полосный Fluid-режим обложки" Margin="0,4,0,0" />
+                                            <TextBlock Text="• В AudioVisualizerService добавлена адаптивная авторегулировка усиления (AGC) для 36 полос, чтобы громкие и усиленные эквалайзером треки не залипали на максимуме." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Добавлен 10-полосный детектор спектрального потока по частотам эквалайзера (32 Гц – 16 кГц) и новый режим «10-полосный Fluid-импульс (тянет в стороны под бит)» с пружинной физикой и лёгким 3D-наклоном обложки." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Импульс бита передаётся в Bass Pulse фонового Ambient-свечения и пульсацию обложки." TextWrapping="Wrap" />
+
+                                            <TextBlock FontWeight="SemiBold" FontSize="13" Text="⚡ Оптимизация CPU при воспроизведении" Margin="0,4,0,0" />
+                                            <TextBlock Text="• Предварительный расчёт частотных бинов FFT, кэширование FFT на 16 мс, увеличенная пауза простоя WASAPI Loopback (5 → 15 мс), ограничение фонового Ambient-свечения (~30 FPS с паузой в полноэкранном режиме) и визуализатора (~60 FPS)." TextWrapping="Wrap" />
+
+                                            <TextBlock FontWeight="SemiBold" FontSize="13" Text="🖥 Полноэкранный плеер и поиск" Margin="0,4,0,0" />
+                                            <TextBlock Text="• Кнопка закрытия оформлена в виде круглой стеклянной кнопки (42×42), под ползунком перемотки добавлено отображение текущего времени и длительности трека." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Исправлено отображение пустых категорий и «осиротевших» заголовков в результатах поиска." TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Версия 1.1.5 -->
+                                    <Border
+                                        Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="14">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock
+                                                FontWeight="Bold"
+                                                FontSize="15"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Text="Версия 1.1.5 — 2026-12-14" />
+
+                                            <TextBlock FontWeight="SemiBold" FontSize="13" Text="⏭ Автоскип недоступных треков" Margin="0,4,0,0" />
+                                            <TextBlock Text="• Добавлена проверка content_restricted и единая логика пропуска заблокированных/недоступных треков (до 30 попыток подряд в нужном направлении) с немедленной отменой зависшей загрузки." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Подключён обработчик MediaFailed со сбросом битого кэша, добавлен таймаут 12 с в VkMediaSource и визуальная пометка «• недоступен» в очередях." TextWrapping="Wrap" />
+
+                                            <TextBlock FontWeight="SemiBold" FontSize="13" Text="🌐 Сеть, VPN и стабильность" Margin="0,4,0,0" />
+                                            <TextBlock Text="• Реализован DynamicSystemProxy — приложение корректно реагирует на включение/выключение VPN без перезапуска и обходит закрытый локальный прокси." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Временные сетевые сбои при смене сети больше не вызывают окно критической ошибки." TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Версия 1.1.4 -->
+                                    <Border
+                                        Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="14">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock
+                                                FontWeight="Bold"
+                                                FontSize="15"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Text="Версия 1.1.4 — 2026-12-07" />
+
+                                            <TextBlock FontWeight="SemiBold" FontSize="13" Text="📜 Очередь воспроизведения и перемешивание (8k+ треков)" Margin="0,4,0,0" />
+                                            <TextBlock Text="• Скользящий буфер очереди на 40 треков вперёд с пакетной подгрузкой через VK execute и автоматическим пополнением при прослушивании." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Лёгкая встроенная панель очереди без зависаний, обложки в обеих очередях, анимации наведения как в «Моей музыке» и сохранение предыдущих треков при переключении." TextWrapping="Wrap" />
+
+                                            <TextBlock FontWeight="SemiBold" FontSize="13" Text="✨ Liquid Glass и полноэкранный плеер" Margin="0,4,0,0" />
+                                            <TextBlock Text="• Добавлен эффект «Жидкое стекло» (Liquid Glass) с настройкой интенсивности и бликом в цвет акцента." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Исправлена инициализация адаптивного акцента от обложки и пульсация Bass Pulse." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Мини-эквалайзер на обложках обновлён до 4 полосок (останавливается на паузе), добавлены кнопка очереди и плавные анимации боковой панели текста/очереди, вынесена отдельная настройка реакции обложки на бит." TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Версия 1.1.3 -->
+                                    <Border
+                                        Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="14">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock
+                                                FontWeight="Bold"
+                                                FontSize="15"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Text="Версия 1.1.3 — 2026-12-06" />
+
+                                            <TextBlock FontWeight="SemiBold" FontSize="13" Text="🔐 Окна авторизации ВКонтакте" Margin="0,4,0,0" />
+                                            <TextBlock Text="• Исправлены размеры и отступы в диалогах входа по токену и через окно ВКонтакте — заголовки, поля и кнопки больше не обрезаются." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Добавлен визуальный разделитель «─── или ───» между автоматическим входом и ручным получением токена в браузере." TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Версия 1.1.2 -->
+                                    <Border
+                                        Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="14">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock
+                                                FontWeight="Bold"
+                                                FontSize="15"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Text="Версия 1.1.2 — 2026-12-06" />
+
+                                            <TextBlock FontWeight="SemiBold" FontSize="13" Text="📦 Графический установщик и автосборка" Margin="0,4,0,0" />
+                                            <TextBlock Text="• Добавлен графический установщик (Velox-1.1.2-Setup.exe) в тёмной теме с выбором папки установки, ярлыками, прогресс-баром и автозапуском." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Настроен GitHub Actions workflow для автоматической сборки релизов и добавлена лицензия MIT." TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Версия 1.1.1 -->
+                                    <Border
+                                        Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="14">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock
+                                                FontWeight="Bold"
+                                                FontSize="15"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Text="Версия 1.1.1 — 2026-12-06" />
+
+                                            <TextBlock FontWeight="SemiBold" FontSize="13" Text="🌈 Ambient-свечение, 3D-обложка и караоке" Margin="0,4,0,0" />
+                                            <TextBlock Text="• Фоновое Ambient-свечение интерфейса (Aura, Blobs, Bass Pulse, Aurora Wave) с настройками яркости, размера, скорости и работой в полноэкранном режиме." TextWrapping="Wrap" />
+                                            <TextBlock Text="• В полноэкранном плеере добавлены 3D-параллакс обложки за курсором, бас-подсветка контура и караоке-подсветка текста (Smooth Sweep, пословная, классическая)." TextWrapping="Wrap" />
+
+                                            <TextBlock FontWeight="SemiBold" FontSize="13" Text="🎧 Звук, статистика и оптимизация" Margin="0,4,0,0" />
+                                            <TextBlock Text="• Добавлен эффект 8D Аудио (apulsator) во вкладке «Эффекты»." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Статистика стала интерактивной (клик запускает трек/открывает артиста, ПКМ открывает меню), лимит расширен до Топ-50; тестовая генерация изолирована в отдельную таблицу." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Добавлена предзагрузка 5 следующих треков очереди и исправлен блок «Далее» в перемешанных плейлистах на 300+ треков." TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Версия 1.1.0 -->
+                                    <Border
+                                        Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="14">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock
+                                                FontWeight="Bold"
+                                                FontSize="15"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Text="Версия 1.1.0 — 2026-12-05" />
+
+                                            <TextBlock FontWeight="SemiBold" FontSize="13" Text="🚀 Портативная сборка и оптимизация" Margin="0,4,0,0" />
+                                            <TextBlock Text="• Переход на портативную сборку (Velox.exe + app\). Масштабная оптимизация кэша настроек и обложек, DecodePixelWidth, GPU-композиция и высокогерцовые анимации." TextWrapping="Wrap" />
+                                            <TextBlock Text="• Удалена дублирующая кнопка «Для вас» в боковом меню, исправлены падения на «Главной» и пустые заголовки блоков." TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Версия 1.0.4 -->
+                                    <Border
+                                        Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="14">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock
+                                                FontWeight="Bold"
+                                                FontSize="15"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                 Text="Версия 1.0.4" />
 
                                             <TextBlock FontWeight="SemiBold" FontSize="13" Text="🎛️ Студийный звуковой процессор «Настройки звука»" Margin="0,4,0,0" />

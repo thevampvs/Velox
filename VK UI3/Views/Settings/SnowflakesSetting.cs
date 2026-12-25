@@ -7,6 +7,8 @@ namespace VK_UI3.Views.Settings
 {
     public sealed class SnowflakesSetting : CheckBox
     {
+        private bool _isLoaded = false;
+
         public SnowflakesSetting()
         {
             this.Content = "Включить снежинки";
@@ -28,23 +30,27 @@ namespace VK_UI3.Views.Settings
 
         private void SnowflakesSetting_Loaded(object sender, RoutedEventArgs e)
         {
-            this.DispatcherQueue.TryEnqueue(async () =>
+            this.DispatcherQueue.TryEnqueue(() =>
             {
+                _isLoaded = false;
                 var setting = SettingsTable.GetSetting("snowflakesEnabled");
                 this.IsChecked = setting != null && setting.settingValue.Equals("1");
+                _isLoaded = true;
             });
         }
 
         private void SnowflakesSetting_Unchecked(object sender, RoutedEventArgs e)
         {
+            if (!_isLoaded) return;
             SettingsTable.SetSetting("snowflakesEnabled", "0");
-            MainWindow.mainWindow.Snow.Stop();
+            MainWindow.mainWindow?.Snow?.Stop();
         }
 
         private void SnowflakesSetting_Checked(object sender, RoutedEventArgs e)
         {
+            if (!_isLoaded) return;
             SettingsTable.SetSetting("snowflakesEnabled", "1");
-            MainWindow.mainWindow.Snow.Start();
+            MainWindow.mainWindow?.Snow?.Start();
         }
     }
 }

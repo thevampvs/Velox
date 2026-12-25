@@ -22,6 +22,7 @@ namespace VK_UI3.SnowFlake
         private double mX = -100;
         private double mY = -100;
         private bool _isRunning = false;
+        private bool _pendingStart = false;
 
         public bool AutoStart
         {
@@ -112,9 +113,16 @@ namespace VK_UI3.SnowFlake
             Unloaded -= OnUnLoaded;
             Unloaded += OnUnLoaded;
 
-            if (AutoStart)
+            if (AutoStart || _pendingStart)
             {
-                LayoutUpdated += SnowFlakeEffect_LayoutUpdated;
+                if (ActualWidth > 0)
+                {
+                    Start();
+                }
+                else
+                {
+                    LayoutUpdated += SnowFlakeEffect_LayoutUpdated;
+                }
             }
         }
 
@@ -136,12 +144,24 @@ namespace VK_UI3.SnowFlake
         {
             if (_isRunning) return;
 
+            if (_canvas == null)
+            {
+                _pendingStart = true;
+                return;
+            }
+
+            _pendingStart = false;
+            this.Visibility = Visibility.Visible;
             InitSnowFlakes();
             _isRunning = true;
         }
 
         public void Stop()
         {
+            _pendingStart = false;
+            CompositionTarget.Rendering -= UpdateSnowFlakes;
+            this.Visibility = Visibility.Collapsed;
+
             if (_canvas == null)
                 return;
 
@@ -199,6 +219,8 @@ namespace VK_UI3.SnowFlake
         {
             if (_canvas == null)
                 return;
+
+            ClearSnowFlakes();
 
             for (int i = 0; i < FlakeCount; i++)
             {
@@ -382,8 +404,23 @@ namespace VK_UI3.SnowFlake
 
         private void OnSizeChanged(object sender, SizeChangedEventArgs e)
         {
+            if (_canvas == null)
+                return;
+
             _canvas.SetValue(FrameworkElement.WidthProperty, e.NewSize.Width);
             _canvas.SetValue(FrameworkElement.HeightProperty, e.NewSize.Height);
+
+            if (_isRunning && e.NewSize.Width > 0 && e.NewSize.Height > 0 &&
+                e.PreviousSize.Width == 0 && _snowFlakes.Count > 0)
+            {
+                foreach (var flake in _snowFlakes)
+                {
+                    flake.X = _random.NextDouble() * e.NewSize.Width;
+                    flake.Y = _random.NextDouble() * e.NewSize.Height;
+                    flake.Transform?.SetValue(TranslateTransform.XProperty, flake.X);
+                    flake.Transform?.SetValue(TranslateTransform.YProperty, flake.Y);
+                }
+            }
         }
     }
 }

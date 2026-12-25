@@ -36,11 +36,6 @@
                        VerticalAlignment="Stretch"
                        IsHitTestVisible="False" />
         </Grid>
-
-        <snow:SnowFlakeEffect Background="Transparent"
-            x:Name="snow"
-            AutoStart="False"
-            FlakeCount="100" />
   
         <Grid>
             <Grid.RowDefinitions>
@@ -315,7 +310,6 @@
             </Grid>
 
             <Grid Grid.Row="1" Background="Transparent">
-                <devCommunity:ConfettiCannon x:Name="ConfettiCanon" />
                 <login:ExtendFrame
                     x:Name="ContentFrame"
                     Background="Transparent"
@@ -334,6 +328,21 @@
         <views:FullScreenView
             x:Name="FullScreenPlayer"
             Visibility="Collapsed" />
+
+        <snow:SnowFlakeEffect
+            x:Name="snow"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            AutoStart="False"
+            Background="Transparent"
+            FlakeCount="100"
+            IsHitTestVisible="False"
+            Visibility="Collapsed" />
+
+        <Canvas
+            x:Name="ConfettiOverlayCanvas"
+            Background="Transparent"
+            IsHitTestVisible="False" />
 
         <Canvas
             x:Name="ReactionOverlayCanvas"

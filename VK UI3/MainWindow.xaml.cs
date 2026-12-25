@@ -648,7 +648,7 @@ namespace VK_UI3
             InitializeSnow();
 
             // Инициализация конфетти
-            ConfettiService = new ConfettiService(ConfettiCanon);
+            ConfettiService = new ConfettiService(ConfettiOverlayCanvas);
             ConfettiService.Initialize();
 
             // Проверка версии и запуск приветственного конфетти при обновлении
@@ -791,44 +791,18 @@ namespace VK_UI3
         #region Snow
         private void InitializeSnow()
         {
+            SetFlakeCount();
+            SetRainbowMode();
+            SetFlakeColor();
+
             var enabledSnowSetting = SettingsTable.GetSetting("snowflakesEnabled");
-
-            if (enabledSnowSetting == null)
+            if (enabledSnowSetting != null && enabledSnowSetting.settingValue == "1")
             {
-                InitializeSnowBySeason();
-                return;
-            }
-
-            if (enabledSnowSetting.settingValue == "1")
-            {
-                SetFlakeCount();
-                SetRainbowMode();
-                SetFlakeColor();
                 snow.Start();
             }
             else
             {
                 snow.Stop();
-                // Устанавливаем свойства, даже если снежинки выключены
-                SetFlakeCount();
-                SetRainbowMode();
-                SetFlakeColor();
-            }
-
-            
-        }
-
-        private void InitializeSnowBySeason()
-        {
-            int currentMonth = DateTime.Now.Month;
-            bool isWinter = currentMonth == 12 || currentMonth == 1 || currentMonth == 2;
-
-            if (isWinter)
-            {
-                SetFlakeCount();
-                SetRainbowMode();
-                SetFlakeColor();
-                snow.Start();
             }
         }
 

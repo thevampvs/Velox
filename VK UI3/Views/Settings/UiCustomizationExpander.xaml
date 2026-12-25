@@ -32,7 +32,8 @@
                 <ComboBox
                     x:Name="AccentModeCombo"
                     HorizontalAlignment="Stretch"
-                    SelectionChanged="AccentModeCombo_SelectionChanged">
+                    SelectionChanged="AccentModeCombo_SelectionChanged"
+                    ToolTipService.ToolTip="Определяет источник акцентного цвета интерфейса: системный цвет Windows, цвет обложки текущего трека или выбранный вручную.">
                     <ComboBoxItem Content="Системный (Windows)" Tag="system" />
                     <ComboBoxItem Content="Динамический (из обложки трека)" Tag="dynamic" />
                     <ComboBoxItem Content="Свой цвет" Tag="custom" />
@@ -54,7 +55,8 @@
                     Minimum="20"
                     Maximum="100"
                     StepFrequency="5"
-                    ValueChanged="DynamicIntensitySlider_ValueChanged" />
+                    ValueChanged="DynamicIntensitySlider_ValueChanged"
+                    ToolTipService.ToolTip="Регулирует яркость и насыщенность акцентного цвета, извлекаемого из обложки трека." />
             </StackPanel>
 
             <!-- Выбор своего цвета -->
@@ -90,7 +92,8 @@
                 Header="Цветное свечение плеера (Ambient Glow)"
                 OnContent="Включено"
                 OffContent="Выключено"
-                Toggled="AmbientGlowToggle_Toggled" />
+                Toggled="AmbientGlowToggle_Toggled"
+                ToolTipService.ToolTip="Подсвечивает нижнюю панель плеера цветом акцента или обложки трека. Работает при выбранном «Динамическом» или «Своём» акцентном цвете интерфейса." />
 
             <!-- Компактный список треков -->
             <ToggleSwitch
@@ -98,7 +101,8 @@
                 Header="Компактный режим списка треков"
                 OnContent="Компактный"
                 OffContent="Стандартный"
-                Toggled="CompactTrackListToggle_Toggled" />
+                Toggled="CompactTrackListToggle_Toggled"
+                ToolTipService.ToolTip="Уменьшает высоту строк и отступы в списках треков, чтобы на экране помещалось больше композиций." />
 
             <!-- Скругление элементов -->
             <StackPanel Spacing="6">
@@ -106,7 +110,8 @@
                 <ComboBox
                     x:Name="CornerStyleCombo"
                     HorizontalAlignment="Stretch"
-                    SelectionChanged="CornerStyleCombo_SelectionChanged">
+                    SelectionChanged="CornerStyleCombo_SelectionChanged"
+                    ToolTipService.ToolTip="Меняет радиус скругления углов у карточек, кнопок и панели плеера.">
                     <ComboBoxItem Content="Строгий (4 px)" Tag="sharp" />
                     <ComboBoxItem Content="Стандартный (8 px)" Tag="rounded" />
                     <ComboBoxItem Content="Мягкий (14 px)" Tag="pill" />
@@ -128,7 +133,8 @@
                     Minimum="30"
                     Maximum="100"
                     StepFrequency="5"
-                    ValueChanged="PlayerOpacitySlider_ValueChanged" />
+                    ValueChanged="PlayerOpacitySlider_ValueChanged"
+                    ToolTipService.ToolTip="Задаёт уровень прозрачности фона нижней панели плеера." />
             </StackPanel>
         </StackPanel>
     </Expander.Content>

@@ -31,7 +31,8 @@
             <!-- Включение снежинок -->
             <local:SnowflakesSetting
                 AutomationProperties.HelpText="Включает или выключает анимацию снежинок в приложении"
-                AutomationProperties.Name="Включить снежинки" />
+                AutomationProperties.Name="Включить снежинки"
+                ToolTipService.ToolTip="Включает или выключает падающие снежинки поверх всего окна приложения. По умолчанию выключено." />
 
             <!-- Количество снежинок -->
             <StackPanel>
@@ -49,7 +50,8 @@
                         x:Name="snowflakesCount"
                         Grid.Column="0"
                         AutomationProperties.HelpText="Регулирует количество снежинок в анимации"
-                        AutomationProperties.Name="Ползунок количества снежинок" />
+                        AutomationProperties.Name="Ползунок количества снежинок"
+                        ToolTipService.ToolTip="Задаёт количество одновременно падающих снежинок на экране." />
                     <TextBlock
                         Grid.Column="1"
                         Margin="10,0,0,0"
@@ -69,7 +71,8 @@
             <!-- Режим радуги -->
             <local:SnowflakesRainbowSetting
                 AutomationProperties.HelpText="Включает или выключает разноцветный режим снежинок. При включении снежинки будут окрашены в радужные цвета."
-                AutomationProperties.Name="Разноцветные снежинки" />
+                AutomationProperties.Name="Разноцветные снежинки"
+                ToolTipService.ToolTip="Окрашивает снежинки в случайные яркие цвета вместо одного выбранного." />
 
             <!-- Выбор цвета -->
             <StackPanel>
@@ -79,7 +82,8 @@
                     Text="Цвет снежинок" />
                 <local:SnowflakesColorSetting HorizontalAlignment="Left"
                     AutomationProperties.HelpText="Выберите цвет снежинок. Если включен режим радуги, этот цвет игнорируется."
-                    AutomationProperties.Name="Палитра цвета снежинок" />
+                    AutomationProperties.Name="Палитра цвета снежинок"
+                    ToolTipService.ToolTip="Задаёт цвет снежинок (игнорируется, если включён режим радуги)." />
             </StackPanel>
         </StackPanel>
     </Expander.Content>
