@@ -412,9 +412,11 @@ namespace VK_UI3.Views
         private void Ambient_Rendering(object? sender, object e)
         {
             if (AmbientGlowContainer == null || _ambientStyle == "off") return;
+            if (FullScreenView.fullScreenView?.Visibility == Visibility.Visible) return;
 
             double nowSec = _ambientSw.Elapsed.TotalSeconds;
-            double dt = Math.Clamp(nowSec - _ambientLastSec, 0.001, 0.05);
+            if (nowSec - _ambientLastSec < 0.032) return; // ~30 FPS для экономии ЦП
+            double dt = Math.Clamp(nowSec - _ambientLastSec, 0.001, 0.08);
             _ambientLastSec = nowSec;
             _ambientPhase += dt * _ambientSpeed;
             double t = _ambientPhase;
@@ -479,17 +481,10 @@ namespace VK_UI3.Views
                         AudioVisualizerService.Start();
                         _isAmbientBassStarted = true;
                     }
-                    AudioVisualizerService.GetSpectrum(_ambientSpectrum);
-                    double peak = 0;
-                    for (int i = 0; i < 4; i++)
-                    {
-                        bass += _ambientSpectrum[i];
-                        if (_ambientSpectrum[i] > peak) peak = _ambientSpectrum[i];
-                    }
-                    bass = Math.Min(1.0, ((bass / 4.0) * 0.45 + peak * 0.55) * 1.9);
+                    bass = AudioVisualizerService.GetBeatMetrics();
                 }
-                double attack = 1.0 - Math.Exp(-34.0 * dt);
-                double release = 1.0 - Math.Exp(-10.0 * dt);
+                double attack = 1.0 - Math.Exp(-32.0 * dt);
+                double release = 1.0 - Math.Exp(-9.5 * dt);
                 _ambientBassLevel = bass > _ambientBassLevel
                     ? _ambientBassLevel + (bass - _ambientBassLevel) * attack
                     : _ambientBassLevel - (_ambientBassLevel - bass) * release;

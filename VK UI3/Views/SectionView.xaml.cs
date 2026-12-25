@@ -362,12 +362,92 @@ namespace VK_UI3.Views
 
 
 
+        private static bool HasBlockContent(Block b)
+        {
+            if (b == null) return false;
+            if (!string.IsNullOrEmpty(b.NextFrom)) return true;
+
+            return (b.Audios != null && b.Audios.Count > 0) ||
+                   (b.Playlists != null && b.Playlists.Count > 0) ||
+                   (b.RecommendedPlaylists != null && b.RecommendedPlaylists.Count > 0) ||
+                   (b.Artists != null && b.Artists.Count > 0) ||
+                   (b.Links != null && b.Links.Count > 0) ||
+                   (b.Videos != null && b.Videos.Count > 0) ||
+                   (b.ArtistVideos != null && b.ArtistVideos.Count > 0) ||
+                   (b.Curators != null && b.Curators.Count > 0) ||
+                   (b.Groups != null && b.Groups.Count > 0) ||
+                   (b.GroupsItemsIds != null && b.GroupsItemsIds.Count > 0) ||
+                   (b.PodcastEpisodes != null && b.PodcastEpisodes.Count > 0) ||
+                   (b.PodcastSliderItems != null && b.PodcastSliderItems.Count > 0) ||
+                   (b.Longreads != null && b.Longreads.Count > 0) ||
+                   (b.Suggestions != null && b.Suggestions.Count > 0) ||
+                   (b.MarketItems != null && b.MarketItems.Count > 0) ||
+                   (b.Concerts != null && b.Concerts.Count > 0) ||
+                   (b.MusicOwners != null && b.MusicOwners.Count > 0) ||
+                   (b.FollowingsUpdateInfos != null && b.FollowingsUpdateInfos.Count > 0) ||
+                   (b.Stations != null && b.Stations.Count > 0) ||
+                   (b.Banners != null && b.Banners.Count > 0) ||
+                   (b.Texts != null && b.Texts.Count > 0) ||
+                   (b.Placeholders != null && b.Placeholders.Count > 0) ||
+                   (b.Buttons != null && b.Buttons.Count > 0) ||
+                   (b.Actions != null && b.Actions.Count > 0);
+        }
+
+        private static bool IsHeaderOrSeparatorBlock(Block b)
+        {
+            if (b == null || b.DataType != "none") return false;
+            string layout = b.Layout?.Name ?? "";
+            return layout == "header" ||
+                   layout == "header_compact" ||
+                   layout == "header_extended" ||
+                   layout == "separator" ||
+                   layout == "list_header";
+        }
+
+        private static List<Block> FilterEmptyCategoryBlocks(List<Block> incoming)
+        {
+            if (incoming == null || incoming.Count == 0)
+                return new List<Block>();
+
+            // 1. Убираем контентные блоки без единого элемента
+            var nonEmpty = incoming
+                .Where(b => b != null && (IsHeaderOrSeparatorBlock(b) || HasBlockContent(b)))
+                .ToList();
+
+            // 2. Убираем заголовки/разделители категорий, за которыми нет контента
+            var result = new List<Block>(nonEmpty.Count);
+            for (int i = 0; i < nonEmpty.Count; i++)
+            {
+                var cur = nonEmpty[i];
+                if (IsHeaderOrSeparatorBlock(cur))
+                {
+                    bool hasFollowingContent = false;
+                    for (int j = i + 1; j < nonEmpty.Count; j++)
+                    {
+                        if (IsHeaderOrSeparatorBlock(nonEmpty[j]))
+                            break;
+                        if (HasBlockContent(nonEmpty[j]))
+                        {
+                            hasFollowingContent = true;
+                            break;
+                        }
+                    }
+                    if (!hasFollowingContent)
+                        continue;
+                }
+                result.Add(cur);
+            }
+
+            return result;
+        }
+
         private void loadBlocks(List<Block> block)
         {
             this.DispatcherQueue.TryEnqueue(() =>
             {
+                var filtered = FilterEmptyCategoryBlocks(block);
                 var blockList = blocks.ToList();
-                foreach (var item in block)
+                foreach (var item in filtered)
                 {
                     int index = blockList.FindIndex(b => b.Id == item.Id);
                     if (index != -1)

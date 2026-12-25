@@ -206,6 +206,10 @@ namespace VK_UI3.Views
                 }
                 PositionSlider.Maximum = playing.audio.Duration;
                 PositionSlider.Value = MediaPlayer?.PlaybackSession?.Position.TotalSeconds ?? 0;
+                if (CurrentTimeText != null)
+                    CurrentTimeText.Text = FormatFsTime(MediaPlayer?.PlaybackSession?.Position ?? TimeSpan.Zero);
+                if (TotalTimeText != null)
+                    TotalTimeText.Text = FormatFsTime(TimeSpan.FromSeconds(Math.Max(0, playing.audio.Duration)));
             }
 
             InitializeVisualizer();
@@ -1584,7 +1588,47 @@ namespace VK_UI3.Views
             return brush;
         }
 
-        private void UpdateFullScreenAmbientFrame(double dt, string style, bool isPlaying)
+        private static string FormatFsTime(TimeSpan t)
+        {
+            if (t.TotalSeconds < 0) t = TimeSpan.Zero;
+            return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
+        }
+
+        private readonly float[] _tenBandFlux = new float[VK_UI3.Services.AudioVisualizerService.EQ_BANDS];
+        private static readonly double[] _bandDirX = CreateBandDirections(true);
+        private static readonly double[] _bandDirY = CreateBandDirections(false);
+        private double _fluidX, _fluidY, _fluidVelX, _fluidVelY;
+        private double _lastVizFrameSec = 0;
+
+        private static double[] CreateBandDirections(bool isX)
+        {
+            var arr = new double[VK_UI3.Services.AudioVisualizerService.EQ_BANDS];
+            for (int i = 0; i < arr.Length; i++)
+            {
+                double angle = i * (2.0 * Math.PI / arr.Length);
+                arr[i] = isX ? Math.Cos(angle) : Math.Sin(angle);
+            }
+            return arr;
+        }
+
+        private void ResetCoverFluidTransform()
+        {
+            _fluidX = 0;
+            _fluidY = 0;
+            _fluidVelX = 0;
+            _fluidVelY = 0;
+            if (CoverPulseScale != null)
+            {
+                CoverPulseScale.ScaleX = 1.0;
+                CoverPulseScale.ScaleY = 1.0;
+                CoverPulseScale.SkewX = 0.0;
+                CoverPulseScale.SkewY = 0.0;
+                CoverPulseScale.TranslateX = 0.0;
+                CoverPulseScale.TranslateY = 0.0;
+            }
+        }
+
+        private void UpdateFullScreenAmbientFrame(double dt, string style, bool isPlaying, float beatKick = 0f)
         {
             if (FsAmbientGlowContainer == null) return;
             if (style == "off")
@@ -1694,19 +1738,9 @@ namespace VK_UI3.Views
             }
             else if (style == "bass")
             {
-                double bass = 0;
-                if (isPlaying)
-                {
-                    double peak = 0;
-                    for (int i = 0; i < 4 && i < _spectrumData.Length; i++)
-                    {
-                        bass += _spectrumData[i];
-                        if (_spectrumData[i] > peak) peak = _spectrumData[i];
-                    }
-                    bass = Math.Min(1.0, ((bass / 4.0) * 0.45 + peak * 0.55) * 1.9);
-                }
-                double attack = 1.0 - Math.Exp(-34.0 * dt);
-                double release = 1.0 - Math.Exp(-10.0 * dt);
+                double bass = isPlaying ? Math.Clamp(beatKick, 0f, 1f) : 0;
+                double attack = 1.0 - Math.Exp(-32.0 * dt);
+                double release = 1.0 - Math.Exp(-9.5 * dt);
                 _fsAmbientBass = bass > _fsAmbientBass
                     ? _fsAmbientBass + (bass - _fsAmbientBass) * attack
                     : _fsAmbientBass - (_fsAmbientBass - bass) * release;
@@ -1751,26 +1785,14 @@ namespace VK_UI3.Views
             {
                 _vizStopwatch.Start();
                 _lastVizTimeSec = 0;
+                _lastVizFrameSec = 0;
             }
             double nowSec = _vizStopwatch.Elapsed.TotalSeconds;
+            if (nowSec - _lastVizFrameSec < 0.0155) return; // ~60 FPS кап для экономии ЦП
             double dt = Math.Clamp(nowSec - _lastVizTimeSec, 0.001, 0.1);
             _lastVizTimeSec = nowSec;
+            _lastVizFrameSec = nowSec;
             double frames60 = dt * 60.0;
-
-            // Плавный 3D-параллакс обложки за курсором на любой частоте экрана
-            if (CoverParallaxProjection != null)
-            {
-                if (!VK_UI3.Services.DynamicAccentService.IsFullScreenParallaxEnabled())
-                {
-                    _targetTiltX = 0;
-                    _targetTiltY = 0;
-                }
-                double tiltFactor = 1.0 - Math.Exp(-14.0 * dt);
-                _currentTiltX += (_targetTiltX - _currentTiltX) * tiltFactor;
-                _currentTiltY += (_targetTiltY - _currentTiltY) * tiltFactor;
-                CoverParallaxProjection.RotationX = _currentTiltX;
-                CoverParallaxProjection.RotationY = _currentTiltY;
-            }
 
             if (!_isVisualizerInitialized || VisualizerCanvas == null)
                 return;
@@ -1782,29 +1804,31 @@ namespace VK_UI3.Views
             string fsAmbientStyle = fsAmbientEnabled ? VK_UI3.Services.DynamicAccentService.GetMainAmbientStyle() : "off";
             bool isPlaying = MediaPlayer?.PlaybackSession?.PlaybackState == MediaPlaybackState.Playing;
 
-            if (isPlaying && (isVizEnabled || bassGlowEnabled || coverBeatStyle != "off" || fsAmbientStyle == "bass"))
+            float beatKick = 0f;
+            bool hasCoverBeat = coverBeatStyle != "off";
+            if (isPlaying && (isVizEnabled || bassGlowEnabled || hasCoverBeat || fsAmbientStyle == "bass"))
             {
-                VK_UI3.Services.AudioVisualizerService.GetSpectrum(_spectrumData);
+                beatKick = VK_UI3.Services.AudioVisualizerService.GetBeatMetrics(_tenBandFlux);
+                if (isVizEnabled)
+                {
+                    VK_UI3.Services.AudioVisualizerService.GetSpectrum(_spectrumData);
+                }
+            }
+            else if (!isPlaying)
+            {
+                Array.Clear(_tenBandFlux, 0, _tenBandFlux.Length);
             }
 
-            UpdateFullScreenAmbientFrame(dt, fsAmbientStyle, isPlaying);
+            UpdateFullScreenAmbientFrame(dt, fsAmbientStyle, isPlaying, beatKick);
 
-            bool hasCoverBeat = coverBeatStyle != "off";
+            double fluidTiltX = 0;
+            double fluidTiltY = 0;
+
             if (bassGlowEnabled || hasCoverBeat)
             {
-                double bass = 0;
-                if (isPlaying)
-                {
-                    double peak = 0;
-                    for (int b = 0; b < 5 && b < _spectrumData.Length; b++)
-                    {
-                        bass += _spectrumData[b];
-                        if (_spectrumData[b] > peak) peak = _spectrumData[b];
-                    }
-                    bass = Math.Min(1.0, ((bass / 5.0) * 0.5 + peak * 0.5) * 1.4);
-                }
-                double pulseAttack = 1.0 - Math.Pow(1.0 - 0.60, frames60);
-                double pulseRelease = 1.0 - Math.Pow(1.0 - 0.16, frames60);
+                double bass = isPlaying ? Math.Clamp(beatKick, 0f, 1f) : 0;
+                double pulseAttack = 1.0 - Math.Pow(1.0 - 0.65, frames60);
+                double pulseRelease = 1.0 - Math.Pow(1.0 - 0.18, frames60);
                 _pulseLevel = bass > _pulseLevel
                     ? _pulseLevel + (bass - _pulseLevel) * pulseAttack
                     : _pulseLevel - (_pulseLevel - bass) * pulseRelease;
@@ -1814,8 +1838,50 @@ namespace VK_UI3.Views
 
                 if (CoverPulseScale != null)
                 {
-                    if (coverBeatStyle == "stretch")
+                    if (coverBeatStyle == "fluid10")
                     {
+                        double targetX = 0;
+                        double targetY = 0;
+                        if (isPlaying)
+                        {
+                            for (int i = 0; i < VK_UI3.Services.AudioVisualizerService.EQ_BANDS; i++)
+                            {
+                                double w = i <= 2 ? 1.25 : (i >= 7 ? 1.15 : 1.0);
+                                double v = _tenBandFlux[i] * w;
+                                targetX += _bandDirX[i] * v;
+                                targetY += _bandDirY[i] * v;
+                            }
+                            targetX = Math.Clamp(targetX * 0.85, -1.2, 1.2);
+                            targetY = Math.Clamp(targetY * 0.85, -1.2, 1.2);
+                        }
+
+                        // Пружинно-вязкая физика для плавного «жидкого» отклика в стороны 10 полос
+                        const double stiffness = 140.0;
+                        const double damping = 14.0;
+                        double ax = (targetX - _fluidX) * stiffness - _fluidVelX * damping;
+                        double ay = (targetY - _fluidY) * stiffness - _fluidVelY * damping;
+                        _fluidVelX += ax * dt;
+                        _fluidVelY += ay * dt;
+                        _fluidX = Math.Clamp(_fluidX + _fluidVelX * dt, -1.2, 1.2);
+                        _fluidY = Math.Clamp(_fluidY + _fluidVelY * dt, -1.2, 1.2);
+
+                        CoverPulseScale.TranslateX = _fluidX * 15.0 * glowIntensity;
+                        CoverPulseScale.TranslateY = _fluidY * 13.0 * glowIntensity;
+                        CoverPulseScale.SkewX = _fluidX * 4.2 * glowIntensity;
+                        CoverPulseScale.SkewY = _fluidY * 3.6 * glowIntensity;
+                        CoverPulseScale.ScaleX = 1.0 + Math.Abs(_fluidX) * 0.06 * glowIntensity + clampedPulse * 0.025 * glowIntensity;
+                        CoverPulseScale.ScaleY = 1.0 + Math.Abs(_fluidY) * 0.06 * glowIntensity - Math.Abs(_fluidX) * 0.022 * glowIntensity + clampedPulse * 0.015 * glowIntensity;
+
+                        fluidTiltY = _fluidX * 5.0 * glowIntensity;
+                        fluidTiltX = -_fluidY * 5.0 * glowIntensity;
+                    }
+                    else if (coverBeatStyle == "stretch")
+                    {
+                        _fluidX = 0; _fluidY = 0; _fluidVelX = 0; _fluidVelY = 0;
+                        CoverPulseScale.SkewX = 0;
+                        CoverPulseScale.SkewY = 0;
+                        CoverPulseScale.TranslateX = 0;
+                        CoverPulseScale.TranslateY = 0;
                         // Жидкое вытягивание обложки в бока под бит
                         double stretch = clampedPulse * (0.068 * glowIntensity);
                         double sway = Math.Sin(_fsAmbientPhase * 2.4) * 0.25 + 0.75;
@@ -1824,14 +1890,18 @@ namespace VK_UI3.Views
                     }
                     else if (coverBeatStyle == "pulse")
                     {
+                        _fluidX = 0; _fluidY = 0; _fluidVelX = 0; _fluidVelY = 0;
+                        CoverPulseScale.SkewX = 0;
+                        CoverPulseScale.SkewY = 0;
+                        CoverPulseScale.TranslateX = 0;
+                        CoverPulseScale.TranslateY = 0;
                         double s = 1.0 + clampedPulse * (0.032 * glowIntensity);
                         CoverPulseScale.ScaleX = s;
                         CoverPulseScale.ScaleY = s;
                     }
                     else
                     {
-                        CoverPulseScale.ScaleX = 1.0;
-                        CoverPulseScale.ScaleY = 1.0;
+                        ResetCoverFluidTransform();
                     }
                 }
 
@@ -1867,11 +1937,22 @@ namespace VK_UI3.Views
             {
                 if (CoverPulseRing != null) CoverPulseRing.Opacity = 0;
                 if (CoverBassGlowBorder != null) CoverBassGlowBorder.Opacity = 0;
-                if (CoverPulseScale != null)
+                ResetCoverFluidTransform();
+            }
+
+            // Плавный 3D-параллакс обложки за курсором + лёгкий наклон от fluid10
+            if (CoverParallaxProjection != null)
+            {
+                if (!VK_UI3.Services.DynamicAccentService.IsFullScreenParallaxEnabled())
                 {
-                    CoverPulseScale.ScaleX = 1.0;
-                    CoverPulseScale.ScaleY = 1.0;
+                    _targetTiltX = 0;
+                    _targetTiltY = 0;
                 }
+                double tiltFactor = 1.0 - Math.Exp(-14.0 * dt);
+                _currentTiltX += (_targetTiltX - _currentTiltX) * tiltFactor;
+                _currentTiltY += (_targetTiltY - _currentTiltY) * tiltFactor;
+                CoverParallaxProjection.RotationX = _currentTiltX + fluidTiltX;
+                CoverParallaxProjection.RotationY = _currentTiltY + fluidTiltY;
             }
 
             if (!isVizEnabled) return;
@@ -2048,6 +2129,10 @@ namespace VK_UI3.Views
                 {
                     PositionSlider.Maximum = track.audio.Duration;
                     PositionSlider.Value = MediaPlayer?.PlaybackSession?.Position.TotalSeconds ?? 0;
+                    if (CurrentTimeText != null)
+                        CurrentTimeText.Text = FormatFsTime(MediaPlayer?.PlaybackSession?.Position ?? TimeSpan.Zero);
+                    if (TotalTimeText != null)
+                        TotalTimeText.Text = FormatFsTime(TimeSpan.FromSeconds(Math.Max(0, track.audio.Duration)));
                 }
                 finally
                 {
@@ -2808,6 +2893,8 @@ namespace VK_UI3.Views
                     try
                     {
                         PositionSlider.Value = MediaPlayer.PlaybackSession.Position.TotalSeconds;
+                        if (CurrentTimeText != null)
+                            CurrentTimeText.Text = FormatFsTime(MediaPlayer.PlaybackSession.Position);
                     }
                     finally
                     {

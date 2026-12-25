@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,6 +12,7 @@ namespace VK_UI3.Services
     public static class AudioVisualizerService
     {
         public const int BANDS = 36;
+        public const int EQ_BANDS = 10;
         public const int FFT_SIZE = 2048;
 
         private static readonly float[] _ringBuffer = new float[FFT_SIZE];
@@ -20,6 +22,26 @@ namespace VK_UI3.Services
         private static readonly float[] _hann = new float[FFT_SIZE];
         private static readonly float[] _fftReal = new float[FFT_SIZE];
         private static readonly float[] _fftImag = new float[FFT_SIZE];
+
+        // Кэш FFT и адаптивного детектора битов (экономит ЦП: один расчёт на 16 мс)
+        private static readonly object _fftLock = new object();
+        private static long _lastFftTimestamp = 0;
+        private static readonly long _fftCacheTicks = (long)(Stopwatch.Frequency * 0.016);
+        private static readonly float[] _cachedSpectrum = new float[BANDS];
+        private static readonly float[] _tenBandFlux = new float[EQ_BANDS];
+        private static readonly float[] _eqBaseline = new float[EQ_BANDS];
+        private static readonly float[] _eqPrev = new float[EQ_BANDS];
+        private static float _currentBeatKick = 0f;
+        private static float _agcPeak = 1.4f;
+
+        // Предвычисленные таблицы частотных бинов (убирает Math.Pow из каждого кадра)
+        private static int _cachedTableSampleRate = 0;
+        private static readonly int[] _bandBinStart = new int[BANDS];
+        private static readonly int[] _bandBinEnd = new int[BANDS];
+        private static readonly float[] _bandBoost = new float[BANDS];
+        private static readonly int[] _eqBinStart = new int[EQ_BANDS];
+        private static readonly int[] _eqBinEnd = new int[EQ_BANDS];
+        private static readonly double[] _eqCentersHz = { 32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 };
 
         private static CancellationTokenSource _cts;
         private static bool _isRunning = false;
@@ -141,7 +163,7 @@ namespace VK_UI3.Services
 
                         if (packetSize == 0)
                         {
-                            Thread.Sleep(5);
+                            Thread.Sleep(15);
                             continue;
                         }
 
@@ -231,88 +253,175 @@ namespace VK_UI3.Services
             }
         }
 
+        private static void EnsureBinTables(int sampleRate)
+        {
+            if (_cachedTableSampleRate == sampleRate && sampleRate > 0) return;
+            _cachedTableSampleRate = sampleRate;
+
+            double rate = sampleRate > 0 ? sampleRate : 48000.0;
+            double binWidth = rate / FFT_SIZE;
+            int maxBin = FFT_SIZE / 2;
+
+            const double minFreq = 32.0;
+            const double maxFreq = 15000.0;
+            for (int b = 0; b < BANDS; b++)
+            {
+                double t0 = (double)b / BANDS;
+                double t1 = (double)(b + 1) / BANDS;
+                double f0 = minFreq * Math.Pow(maxFreq / minFreq, t0);
+                double f1 = minFreq * Math.Pow(maxFreq / minFreq, t1);
+
+                int bin0 = Math.Max(1, (int)Math.Floor(f0 / binWidth));
+                int bin1 = Math.Min(maxBin, Math.Max(bin0 + 1, (int)Math.Ceiling(f1 / binWidth)));
+                _bandBinStart[b] = bin0;
+                _bandBinEnd[b] = bin1;
+
+                if (b < 8)
+                    _bandBoost[b] = 1.35f + (8 - b) * 0.08f;
+                else if (b < 20)
+                    _bandBoost[b] = 1.6f;
+                else
+                    _bandBoost[b] = 2.0f + (b - 20) * 0.05f;
+            }
+
+            for (int i = 0; i < EQ_BANDS; i++)
+            {
+                double center = _eqCentersHz[i];
+                double f0 = center * 0.72;
+                double f1 = Math.Min(rate * 0.48, center * 1.40);
+                int bin0 = Math.Max(1, (int)Math.Floor(f0 / binWidth));
+                int bin1 = Math.Min(maxBin, Math.Max(bin0 + 1, (int)Math.Ceiling(f1 / binWidth)));
+                _eqBinStart[i] = bin0;
+                _eqBinEnd[i] = bin1;
+            }
+        }
+
+        private static void EnsureFftUpdated()
+        {
+            long now = Stopwatch.GetTimestamp();
+            if (now - _lastFftTimestamp < _fftCacheTicks)
+                return;
+
+            lock (_fftLock)
+            {
+                now = Stopwatch.GetTimestamp();
+                if (now - _lastFftTimestamp < _fftCacheTicks)
+                    return;
+                _lastFftTimestamp = now;
+
+                lock (_ringLock)
+                {
+                    int start = _ringIndex - FFT_SIZE;
+                    for (int i = 0; i < FFT_SIZE; i++)
+                    {
+                        _fftReal[i] = _ringBuffer[(start + i) & (FFT_SIZE - 1)] * _hann[i];
+                        _fftImag[i] = 0f;
+                    }
+                }
+
+                ComputeFft(_fftReal, _fftImag);
+
+                int rate = _sampleRate > 0 ? _sampleRate : 48000;
+                EnsureBinTables(rate);
+
+                // 1. Сырые значения 36 полос и адаптивная авторегулировка усиления (AGC против перегруза)
+                float frameMax = 0f;
+                Span<float> rawBands = stackalloc float[BANDS];
+                for (int b = 0; b < BANDS; b++)
+                {
+                    int bin0 = _bandBinStart[b];
+                    int bin1 = _bandBinEnd[b];
+                    float maxMag = 0f;
+                    float sumMag = 0f;
+                    int count = 0;
+
+                    for (int bin = bin0; bin < bin1; bin++)
+                    {
+                        float r = _fftReal[bin];
+                        float im = _fftImag[bin];
+                        float mag = MathF.Sqrt(r * r + im * im);
+                        if (mag > maxMag) maxMag = mag;
+                        sumMag += mag;
+                        count++;
+                    }
+
+                    float bandVal = count > 0 ? (maxMag * 0.7f + (sumMag / count) * 0.3f) : 0f;
+                    float raw = bandVal * _bandBoost[b] * 0.12f;
+                    rawBands[b] = raw;
+                    if (raw > frameMax) frameMax = raw;
+                }
+
+                if (frameMax > _agcPeak)
+                    _agcPeak += (frameMax - _agcPeak) * 0.22f;
+                else
+                    _agcPeak = Math.Max(1.4f, _agcPeak * 0.992f);
+
+                float normDivisor = Math.Max(1.0f, _agcPeak * 0.72f);
+                for (int b = 0; b < BANDS; b++)
+                {
+                    _cachedSpectrum[b] = Math.Clamp(rawBands[b] / normDivisor, 0.0f, 1.0f);
+                }
+
+                // 2. 10-полосный спектральный поток (relative flux) — ловит биты даже при перегрузе и бас-бусте
+                for (int i = 0; i < EQ_BANDS; i++)
+                {
+                    int bin0 = _eqBinStart[i];
+                    int bin1 = _eqBinEnd[i];
+                    float maxMag = 0f;
+                    float sumMag = 0f;
+                    int count = 0;
+
+                    for (int bin = bin0; bin < bin1; bin++)
+                    {
+                        float r = _fftReal[bin];
+                        float im = _fftImag[bin];
+                        float mag = MathF.Sqrt(r * r + im * im);
+                        if (mag > maxMag) maxMag = mag;
+                        sumMag += mag;
+                        count++;
+                    }
+
+                    float rawEq = count > 0 ? (maxMag * 0.65f + (sumMag / count) * 0.35f) * 0.12f : 0f;
+                    float prevBase = _eqBaseline[i];
+                    float alpha = rawEq > prevBase ? 0.10f : 0.06f;
+                    float nextBase = prevBase + (rawEq - prevBase) * alpha;
+                    _eqBaseline[i] = nextBase;
+
+                    float delta = Math.Max(0f, rawEq - _eqPrev[i]);
+                    float excess = Math.Max(0f, rawEq - prevBase * 1.06f);
+                    float denom = Math.Max(0.22f, prevBase);
+                    _tenBandFlux[i] = Math.Clamp((delta * 1.45f + excess * 0.90f) / denom, 0f, 1.0f);
+                    _eqPrev[i] = rawEq;
+                }
+
+                float kick = Math.Clamp(_tenBandFlux[0] * 0.45f + _tenBandFlux[1] * 0.35f + _tenBandFlux[2] * 0.20f, 0f, 1.0f);
+                _currentBeatKick = kick > 0f ? MathF.Pow(kick, 0.85f) : 0f;
+            }
+        }
+
+        /// <summary>
+        /// Возвращает невосприимчивый к перегрузу импульс бита (0..1) и, опционально,
+        /// относительную энергию/удар по 10 полосам эквалайзера (32 Гц – 16 кГц).
+        /// </summary>
+        public static float GetBeatMetrics(float[] tenBandFlux = null)
+        {
+            EnsureFftUpdated();
+            if (tenBandFlux != null && tenBandFlux.Length >= EQ_BANDS)
+            {
+                Array.Copy(_tenBandFlux, tenBandFlux, EQ_BANDS);
+            }
+            return _currentBeatKick;
+        }
+
         /// <summary>
         /// Reads real frequency bands (0.0 to 1.0) into the destination array.
         /// Bars 0..8 correspond directly to real-time BASS frequencies.
         /// </summary>
         public static void GetSpectrum(float[] destination)
         {
-            if (destination == null || destination.Length < BANDS) return;
-
-            // Copy the most recent FFT_SIZE samples from circular buffer
-            lock (_ringLock)
-            {
-                int start = _ringIndex - FFT_SIZE;
-                for (int i = 0; i < FFT_SIZE; i++)
-                {
-                    _fftReal[i] = _ringBuffer[(start + i) & (FFT_SIZE - 1)] * _hann[i];
-                    _fftImag[i] = 0f;
-                }
-            }
-
-            // Compute Fast Fourier Transform
-            ComputeFft(_fftReal, _fftImag);
-
-            // Group into 36 logarithmic bands from 32 Hz to 15000 Hz
-            double minFreq = 32.0;
-            double maxFreq = 15000.0;
-            double rate = _sampleRate > 0 ? _sampleRate : 48000.0;
-            double binWidth = rate / FFT_SIZE;
-
-            for (int b = 0; b < BANDS; b++)
-            {
-                double t0 = (double)b / BANDS;
-                double t1 = (double)(b + 1) / BANDS;
-
-                double f0 = minFreq * Math.Pow(maxFreq / minFreq, t0);
-                double f1 = minFreq * Math.Pow(maxFreq / minFreq, t1);
-
-                int bin0 = (int)Math.Floor(f0 / binWidth);
-                int bin1 = (int)Math.Ceiling(f1 / binWidth);
-                if (bin0 < 1) bin0 = 1;
-                if (bin1 <= bin0) bin1 = bin0 + 1;
-                if (bin1 > FFT_SIZE / 2) bin1 = FFT_SIZE / 2;
-
-                float maxMag = 0f;
-                float sumMag = 0f;
-                int count = 0;
-
-                for (int bin = bin0; bin < bin1; bin++)
-                {
-                    float r = _fftReal[bin];
-                    float im = _fftImag[bin];
-                    float mag = (float)Math.Sqrt(r * r + im * im);
-                    if (mag > maxMag) maxMag = mag;
-                    sumMag += mag;
-                    count++;
-                }
-
-                float bandVal = count > 0 ? (maxMag * 0.7f + (sumMag / count) * 0.3f) : 0f;
-
-                // Perceptual frequency weighting
-                // Bass (low bins) has high acoustic energy; treble needs boost to be visible
-                float boost;
-                if (b < 8)
-                {
-                    // Real Bass (32 Hz - 200 Hz): punchy kick & 808
-                    boost = 1.35f + (8 - b) * 0.08f;
-                }
-                else if (b < 20)
-                {
-                    // Mids (200 Hz - 2 kHz)
-                    boost = 1.6f;
-                }
-                else
-                {
-                    // Highs (2 kHz - 15 kHz)
-                    boost = 2.0f + (b - 20) * 0.05f;
-                }
-
-                float rawHeight = bandVal * boost * 0.12f;
-                float clamped = Math.Clamp(rawHeight, 0.0f, 1.0f);
-
-                destination[b] = clamped;
-            }
+            if (destination == null || destination.Length == 0) return;
+            EnsureFftUpdated();
+            Array.Copy(_cachedSpectrum, destination, Math.Min(destination.Length, BANDS));
         }
 
         private static void ComputeFft(float[] real, float[] imag)

@@ -72,6 +72,7 @@ namespace VK_UI3.Views.Settings
                     {
                         "off" => 0,
                         "stretch" => 2,
+                        "fluid10" => 3,
                         _ => 1
                     };
 

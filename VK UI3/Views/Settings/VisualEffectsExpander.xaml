@@ -163,6 +163,7 @@
                         <ComboBoxItem Content="Выключено" Tag="off" />
                         <ComboBoxItem Content="Пульс обложки + цветная рамка (по умолчанию)" Tag="pulse" />
                         <ComboBoxItem Content="Жидкое вытягивание в бока + рамка" Tag="stretch" />
+                        <ComboBoxItem Content="10-полосный Fluid-импульс (тянет в стороны под бит)" Tag="fluid10" />
                     </ComboBox>
                 </StackPanel>
 
