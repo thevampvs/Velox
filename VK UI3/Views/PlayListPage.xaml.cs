@@ -515,6 +515,32 @@ namespace VK_UI3.Views
             }
         }
 
+        private void PlaylistFilterBox_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (sender is DependencyObject root)
+            {
+                HideTextBoxDeleteButton(root);
+            }
+        }
+
+        private static void HideTextBoxDeleteButton(DependencyObject parent)
+        {
+            int count = VisualTreeHelper.GetChildrenCount(parent);
+            for (int i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is FrameworkElement fe && fe.Name == "DeleteButton")
+                {
+                    fe.MaxWidth = 0;
+                    fe.Width = 0;
+                    fe.Opacity = 0;
+                    fe.IsHitTestVisible = false;
+                    return;
+                }
+                HideTextBoxDeleteButton(child);
+            }
+        }
+
         private void PlaylistFilterBox_TextChanged(object sender, TextChangedEventArgs e)
         {
             if (_filterDebounceTimer == null)

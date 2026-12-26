@@ -477,6 +477,7 @@
 								x:Name="PlaylistFilterBox"
 								Width="220"
 								PlaceholderText="Поиск по трекам..."
+								Loaded="PlaylistFilterBox_Loaded"
 								TextChanged="PlaylistFilterBox_TextChanged"
 								KeyDown="PlaylistFilterBox_KeyDown"
 								ToolTipService.ToolTip="Быстрый поиск внутри открытого плейлиста. Esc — очистить." />
