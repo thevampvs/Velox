@@ -91,7 +91,6 @@ namespace VK_UI3.Views
             vkGetAudio.onInfoUpdated.AddHandler(VkGetAudio_onInfoUpdated);
 
             animationsChangeText = new(textAdd, this.DispatcherQueue);
-            animationsChangeicon = new(iconAdd);
             updateUI(true);
 
             base.OnNavigatedTo(e);
@@ -110,7 +109,6 @@ namespace VK_UI3.Views
         AnimationsChangeText MainText;
         AnimationsChangeText descriptionText;
         Helpers.Animations.AnimationsChangeText animationsChangeText;
-        Helpers.Animations.AnimationsChangeIcon animationsChangeicon;
 
         private void updateUI(bool load = false)
         {
@@ -154,15 +152,15 @@ namespace VK_UI3.Views
                         bool canEdit = false;
                         try { canEdit = playlist?.Permissions?.Edit ?? false; } catch { }
 
-                        if (stackPanel?.Items != null && EditPlaylist != null)
+                        if (EditPlaylist != null)
                         {
                             if (!canEdit)
                             {
-                                if (stackPanel.Items.Contains(EditPlaylist))
-                                    stackPanel.Items.Remove(EditPlaylist);
+                                EditPlaylist.Visibility = Visibility.Collapsed;
                             }
                             else
                             {
+                                EditPlaylist.Visibility = Visibility.Visible;
                                 if (TrackListView != null)
                                 {
                                     TrackListView.CanReorderItems = true;
@@ -189,45 +187,43 @@ namespace VK_UI3.Views
                         bool canFollow = false;
                         try { canFollow = playlist?.Permissions?.Follow ?? false; } catch { }
                         long myAccountId = AccountsDB.activeAccount?.id ?? 0;
-                        if (stackPanel?.Items != null && AddPlaylist != null)
+                        if (AddPlaylist != null)
                         {
                             if (!canFollow && (playlist?.OwnerId != myAccountId || (playlist?.Original == null)))
                             {
-                                if (stackPanel.Items.Contains(AddPlaylist))
-                                    stackPanel.Items.Remove(AddPlaylist);
+                                AddPlaylist.Visibility = Visibility.Collapsed;
                             }
                             else
                             {
+                                AddPlaylist.Visibility = Visibility.Visible;
                                 bool isFollowing = false;
                                 try { isFollowing = playlist?.IsFollowing ?? false; } catch { }
                                 if (isFollowing && !canEdit)
                                 {
                                     if (load)
                                     {
-                                        if (iconAdd != null) iconAdd.Symbol = Symbol.Delete;
+                                        if (iconAdd != null) iconAdd.Glyph = "\uE74D";
                                         if (textAdd != null) textAdd.Text = "Удалить";
                                     }
                                     else
                                     {
                                         if (animationsChangeText != null) animationsChangeText.ChangeTextWithAnimation("Удалить");
                                         else if (textAdd != null) textAdd.Text = "Удалить";
-                                        if (animationsChangeicon != null) animationsChangeicon.ChangeSymbolIconWithAnimation(Symbol.Delete);
-                                        else if (iconAdd != null) iconAdd.Symbol = Symbol.Delete;
+                                        if (iconAdd != null) iconAdd.Glyph = "\uE74D";
                                     }
                                 }
                                 else
                                 {
                                     if (load)
                                     {
-                                        if (iconAdd != null) iconAdd.Symbol = Symbol.Add;
+                                        if (iconAdd != null) iconAdd.Glyph = "\uE710";
                                         if (textAdd != null) textAdd.Text = "Добавить к себе";
                                     }
                                     else
                                     {
                                         if (animationsChangeText != null) animationsChangeText.ChangeTextWithAnimation("Добавить к себе");
                                         else if (textAdd != null) textAdd.Text = "Добавить к себе";
-                                        if (animationsChangeicon != null) animationsChangeicon.ChangeSymbolIconWithAnimation(Symbol.Add);
-                                        else if (iconAdd != null) iconAdd.Symbol = Symbol.Add;
+                                        if (iconAdd != null) iconAdd.Glyph = "\uE710";
                                     }
                                 }
                             }
@@ -253,7 +249,7 @@ namespace VK_UI3.Views
                     }
                     if (!hasOwner)
                     {
-                        stackPanel.Items.Remove(ownerGrid);
+                        ownerGrid.Visibility = Visibility.Collapsed;
                     }
                     else
                     {
@@ -311,8 +307,8 @@ namespace VK_UI3.Views
                 }
                 else
                 {
-                    stackPanel.Items.Remove(AddPlaylist);
-                    stackPanel.Items.Remove(EditPlaylist);
+                    if (AddPlaylist != null) AddPlaylist.Visibility = Visibility.Collapsed;
+                    if (EditPlaylist != null) EditPlaylist.Visibility = Visibility.Collapsed;
 
 
                     MainText.ChangeTextWithAnimation(vkGetAudio.name);
@@ -327,7 +323,6 @@ namespace VK_UI3.Views
                 }
                 if (vkGetAudio is UserAudio userAudio)
                 {
-                    
                     if (long.Parse(userAudio.id) == AccountsDB.activeAccount.id)
                     {
                         UploadTrack.Visibility = Visibility.Visible;
@@ -351,9 +346,7 @@ namespace VK_UI3.Views
                 }
                 else
                 {
-                    stackPanel.Items.Remove(UploadTrack);
-
-
+                    UploadTrack.Visibility = Visibility.Collapsed;
                 }
 
 
@@ -989,52 +982,9 @@ namespace VK_UI3.Views
         }
 
 
-        List<MenuFlyoutItem> menuFlyoutItem = new List<MenuFlyoutItem>();
         private void DownloadPlaylist_Click(object sender, RoutedEventArgs e)
         {
-
-            foreach (var item in menuFlyoutItem)
-            {
-                this.DispatcherQueue.TryEnqueue(async () =>
-                {
-                    folderFlyOut.Items.Remove(item);
-                });
-            }
-            var paths = PathTable.GetAllPaths();
-
-            if (paths.Count == 0)
-            {
-                pickFolder();
-                return;
-            }
-
-            foreach (var item in paths)
-            {
-
-                MenuFlyoutItem newItem = new MenuFlyoutItem
-                {
-                    Text = item.path,
-                    Icon = new FontIcon { Glyph = "\uF12B" }
-                };
-
-                newItem.Click += (s, e) =>
-                {
-
-                    _ = Task.Run(
-                                   async () =>
-                                   {
-                                       PlayListDownload playListDownload = new PlayListDownload(vkGetAudio, item.path, this.DispatcherQueue);
-                                   });
-                };
-
-                menuFlyoutItem.Add(newItem);
-                this.DispatcherQueue.TryEnqueue(async () =>
-                {
-                    folderFlyOut.Items.Add(newItem);
-                });
-
-            }
-
+            pickFolder();
         }
 
         private async void UploadTrackClick(object sender, RoutedEventArgs e)

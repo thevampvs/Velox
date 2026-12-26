@@ -302,12 +302,19 @@ namespace VK_UI3.Controllers
 
                 if (RedRectangle != null)
                 {
-                    RedRectangle.CornerRadius = new CornerRadius(effectiveCorner, 0, 0, effectiveCorner);
+                    RedRectangle.CornerRadius = new CornerRadius(2);
                     if (mode != "system")
                     {
-                        RedRectangle.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(115, accent.R, accent.G, accent.B));
+                        var progBrush = new LinearGradientBrush
+                        {
+                            StartPoint = new Windows.Foundation.Point(0, 0),
+                            EndPoint = new Windows.Foundation.Point(1, 0)
+                        };
+                        progBrush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(190, accent.R, accent.G, accent.B), Offset = 0.0 });
+                        progBrush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, (byte)Math.Min(255, accent.R + 40), (byte)Math.Min(255, accent.G + 40), (byte)Math.Min(255, accent.B + 40)), Offset = 1.0 });
+                        RedRectangle.Background = progBrush;
                     }
-                    else if (Application.Current.Resources.TryGetValue("AccentAAFillColorDisabledBrush", out var defBrushObj) && defBrushObj is Brush defBrush)
+                    else if (Application.Current.Resources.TryGetValue("AccentAAFillColorDefaultBrush", out var defBrushObj) && defBrushObj is Brush defBrush)
                     {
                         RedRectangle.Background = defBrush;
                     }

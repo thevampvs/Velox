@@ -8,10 +8,10 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:VK_UI3.Controls"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Width="200"
-    Height="260"
-    Margin="3,0,4,6"
-    CornerRadius="8"
+    Width="190"
+    Height="190"
+    Margin="4,0,6,10"
+    CornerRadius="14"
     PointerEntered="UserControl_PointerEntered"
     PointerExited="UserControl_PointerExited"
     PointerPressed="UserControl_PointerPressed"
@@ -42,20 +42,20 @@
                     <FontIcon FontSize="16" Glyph="&#xF133;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
-            
+
             <MenuFlyoutSubItem Icon="Share" Text="Отправить">
                 <MenuFlyoutItem
-                x:Name="ShareFriendsList"
-                Click="ShareFriendsList_Click"
-                Text="Список друзей">
+                    x:Name="ShareFriendsList"
+                    Click="ShareFriendsList_Click"
+                    Text="Список друзей">
                     <MenuFlyoutItem.Icon>
                         <FontIcon Glyph="&#xE902;" />
                     </MenuFlyoutItem.Icon>
                 </MenuFlyoutItem>
                 <MenuFlyoutItem
-                x:Name="ShareDialogsList"
-                Click="ShareDialogsList_Click"
-                Text="Список диалогов">
+                    x:Name="ShareDialogsList"
+                    Click="ShareDialogsList_Click"
+                    Text="Список диалогов">
                     <MenuFlyoutItem.Icon>
                         <FontIcon Glyph="&#xE8F2;" />
                     </MenuFlyoutItem.Icon>
@@ -66,16 +66,23 @@
     </UserControl.ContextFlyout>
 
 
-    <Grid CornerRadius="8" RenderTransformOrigin="0.5,0.5">
+    <Grid
+        Width="190"
+        Height="190"
+        Background="#1AFFFFFF"
+        BorderBrush="#22FFFFFF"
+        BorderThickness="1"
+        CornerRadius="14"
+        RenderTransformOrigin="0.5,0.5">
         <Grid.RenderTransform>
             <ScaleTransform x:Name="CardScale" ScaleX="1" ScaleY="1" />
         </Grid.RenderTransform>
         <Grid.Resources>
             <Storyboard x:Name="PointerHoverInStoryboard">
-                <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleX" To="1.02" Duration="0:0:0.18">
+                <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleX" To="1.025" Duration="0:0:0.18">
                     <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
                 </DoubleAnimation>
-                <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleY" To="1.02" Duration="0:0:0.18">
+                <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleY" To="1.025" Duration="0:0:0.18">
                     <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
                 </DoubleAnimation>
             </Storyboard>
@@ -87,146 +94,160 @@
                     <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
                 </DoubleAnimation>
             </Storyboard>
+            <Storyboard x:Name="FadeInAnimationGridPlayIcon">
+                <DoubleAnimation
+                    Storyboard.TargetName="btnGrid"
+                    Storyboard.TargetProperty="Opacity"
+                    To="1"
+                    Duration="0:0:0.22" />
+            </Storyboard>
+            <Storyboard x:Name="FadeOutAnimationGridPlayIcon">
+                <DoubleAnimation
+                    Storyboard.TargetName="btnGrid"
+                    Storyboard.TargetProperty="Opacity"
+                    To="0"
+                    Duration="0:0:0.22" />
+            </Storyboard>
+            <Storyboard x:Name="FadeInAnimationGrid">
+                <DoubleAnimation
+                    Storyboard.TargetName="fadeOp"
+                    Storyboard.TargetProperty="Opacity"
+                    To="1"
+                    Duration="0:0:0.22" />
+            </Storyboard>
+            <Storyboard x:Name="FadeOutAnimationGrid">
+                <DoubleAnimation
+                    Storyboard.TargetName="fadeOp"
+                    Storyboard.TargetProperty="Opacity"
+                    To="0"
+                    Duration="0:0:0.22" />
+            </Storyboard>
         </Grid.Resources>
-        <StackPanel
-            Padding="10"
-            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-            CornerRadius="8">
 
+        <!-- Full-bleed cover -->
+        <Grid Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}" CornerRadius="14">
+            <FontIcon Glyph="&#xE90B;" FontSize="36" Opacity="0.35" />
             <Grid
-                Width="180"
-                Height="180"
-                Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}"
-                CornerRadius="8">
-                <Grid.Resources>
-                    <!--  Анимация прозрачности от 0 до 1  -->
-                    <Storyboard x:Name="FadeInAnimationGridPlayIcon">
-                        <DoubleAnimation
-                            Storyboard.TargetName="btnGrid"
-                            Storyboard.TargetProperty="Opacity"
-                            To="1"
-                            Duration="0:0:0.25" />
-                    </Storyboard>
-                    <!--  Анимация прозрачности от 1 до 0  -->
-                    <Storyboard x:Name="FadeOutAnimationGridPlayIcon">
-                        <DoubleAnimation
-                            Storyboard.TargetName="btnGrid"
-                            Storyboard.TargetProperty="Opacity"
-                            To="0"
-                            Duration="0:0:0.25" />
-                    </Storyboard>
-
-                    <Storyboard x:Name="FadeInAnimationGrid">
-                        <DoubleAnimation
-                            Storyboard.TargetName="fadeOp"
-                            Storyboard.TargetProperty="Opacity"
-                            To="1"
-                            Duration="0:0:0.25" />
-                    </Storyboard>
-                    <!--  Анимация прозрачности от 1 до 0  -->
-                    <Storyboard x:Name="FadeOutAnimationGrid">
-                        <DoubleAnimation
-                            Storyboard.TargetName="fadeOp"
-                            Storyboard.TargetProperty="Opacity"
-                            To="0"
-                            Duration="0:0:0.25" />
-                    </Storyboard>
-
-
-                </Grid.Resources>
-
-                <Grid>
-                    <FontIcon Glyph="&#xE90B;" />
-                    <Grid
-                        x:Name="fadeOp"
-                        Background="Transparent"
-                        Opacity="0">
-                        <custom:GridImagesCustom x:Name="GridThumbs">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="*" />
-
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                        </custom:GridImagesCustom>
-                    </Grid>
-                </Grid>
-
-                <Grid Padding="10">
-                    <StackPanel
-                        x:Name="btnGrid"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Bottom"
-                        Orientation="Horizontal"
-                        Spacing="8"
-                        Opacity="0">
-                        <Button
-                            x:Name="ShuffleBTN"
-                            Width="44"
-                            Height="44"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Background="{ThemeResource SystemControlBackgroundAltMediumHighBrush}"
-                            Click="ShuffleButton_Click"
-                            CornerRadius="22"
-                            ToolTipService.ToolTip="Перемешать"
-                            AutomationProperties.Name="Перемешать плейлист">
-                            <FontIcon
-                                FontSize="16"
-                                Glyph="&#xE8B1;" />
-                        </Button>
-                        <Button
-                            Width="50"
-                            Height="50"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Background="{ThemeResource SystemControlBackgroundAltMediumHighBrush}"
-                            Click="Button_Click"
-                            CornerRadius="50"
-                            Opacity="1">
-                            <FontIcon
-                                x:Name="PlayPause"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                Glyph="&#xF5B0;" />
-                        </Button>
-                    </StackPanel>
-                </Grid>
-
-
-                <Grid x:Name="gridTextYear"  VerticalAlignment="Bottom" HorizontalAlignment="Left" Padding="10" CornerRadius="6" Margin="4" Background="#BB181818">
-                    <TextBlock x:Name="TextYear"  FontFamily="{ThemeResource VKSansMedium}" FontSize="14" >2024</TextBlock>
-                </Grid>
-
-
-            </Grid>
-            <StackPanel
-                HorizontalAlignment="Left"
+                x:Name="fadeOp"
                 Background="Transparent"
-                CornerRadius="0"
-                Orientation="Vertical">
-                <TextBlock
-                    x:Name="Title"
-                    MaxHeight="20"
-                    Margin="0,8,0,4"
-                    FontFamily="{StaticResource VKSansMedium}"
-                    FontSize="14"
-                    TextTrimming="CharacterEllipsis"
-                    TextWrapping="Wrap"
-                    AutomationProperties.Name="{x:Bind Title.Text, Mode=OneWay}" />
-                <TextBlock
-                    x:Name="Subtitle"
-                    MaxHeight="40"
-                    FontFamily="{StaticResource VKSansRegular}"
-                    FontSize="12"
-                    Opacity="0.6"
-                    TextTrimming="CharacterEllipsis"
-                    TextWrapping="Wrap"
-                    AutomationProperties.Name="{x:Bind Subtitle.Text, Mode=OneWay}" />
-            </StackPanel>
+                Opacity="0">
+                <custom:GridImagesCustom x:Name="GridThumbs">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                </custom:GridImagesCustom>
+            </Grid>
+        </Grid>
+
+        <!-- Readability gradient scrim -->
+        <Rectangle IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Offset="0" Color="#88000000" />
+                    <GradientStop Offset="0.52" Color="#1A000000" />
+                    <GradientStop Offset="1" Color="#96000000" />
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+
+        <!-- Overlaid Title & Subtitle at top-left -->
+        <StackPanel
+            Padding="13,12"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            IsHitTestVisible="False"
+            Spacing="3">
+            <TextBlock
+                x:Name="Title"
+                MaxWidth="164"
+                FontFamily="{StaticResource VKSansBold}"
+                FontSize="17"
+                FontWeight="Bold"
+                Foreground="White"
+                MaxLines="2"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="Wrap"
+                AutomationProperties.Name="{x:Bind Title.Text, Mode=OneWay}" />
+            <TextBlock
+                x:Name="Subtitle"
+                MaxWidth="164"
+                FontFamily="{StaticResource VKSansRegular}"
+                FontSize="12"
+                Foreground="#D8FFFFFF"
+                MaxLines="2"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="Wrap"
+                AutomationProperties.Name="{x:Bind Subtitle.Text, Mode=OneWay}" />
+        </StackPanel>
+
+        <!-- Year badge at bottom-left -->
+        <Grid
+            x:Name="gridTextYear"
+            Margin="10"
+            Padding="8,4"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Bottom"
+            Background="#B8121216"
+            CornerRadius="8">
+            <TextBlock x:Name="TextYear" FontFamily="{ThemeResource VKSansMedium}" FontSize="12" Foreground="White">2024</TextBlock>
+        </Grid>
+
+        <!-- Hover Shuffle + Play buttons at bottom-right -->
+        <StackPanel
+            x:Name="btnGrid"
+            Margin="10"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Bottom"
+            Orientation="Horizontal"
+            Spacing="7"
+            Opacity="0">
+            <Button
+                x:Name="ShuffleBTN"
+                Width="38"
+                Height="38"
+                Padding="0"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="#CC18181E"
+                BorderBrush="#36FFFFFF"
+                BorderThickness="1"
+                Click="ShuffleButton_Click"
+                CornerRadius="19"
+                ToolTipService.ToolTip="Перемешать"
+                AutomationProperties.Name="Перемешать плейлист">
+                <FontIcon FontSize="14" Foreground="White" Glyph="&#xE8B1;" />
+            </Button>
+            <Button
+                Width="42"
+                Height="42"
+                Padding="0"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="#F5FFFFFF"
+                BorderThickness="0"
+                Click="Button_Click"
+                CornerRadius="21"
+                Opacity="1">
+                <Button.Resources>
+                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E0FFFFFF" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#CCFFFFFF" />
+                    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#121216" />
+                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#121216" />
+                </Button.Resources>
+                <FontIcon
+                    x:Name="PlayPause"
+                    Margin="2,0,0,0"
+                    FontSize="15"
+                    Foreground="#121216"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Glyph="&#xF5B0;" />
+            </Button>
         </StackPanel>
     </Grid>
 </UserControl>

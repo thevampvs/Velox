@@ -7,11 +7,11 @@
     xmlns:local="using:VK_UI3.Views.ModalsPages"
     xmlns:localsed="using:VK_UI3.Views.ModalsPages.MixControls"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+    Background="Transparent"
     mc:Ignorable="d"
     AutomationProperties.Name="Настройки микса"
     AutomationProperties.HelpText="Страница настройки параметров микса">
-    <UserControl.Resources>
+    <Page.Resources>
         <DataTemplate x:Key="PicturedButtonTemplate">
             <localsed:PicturedControl />
         </DataTemplate>
@@ -22,65 +22,87 @@
             x:Key="MyTemplateSelector"
             PicturedButtonTemplate="{StaticResource PicturedButtonTemplate}"
             SimpleButtonTemplate="{StaticResource ButtonTemplate}" />
-    </UserControl.Resources>
+    </Page.Resources>
 
+    <Border
+        MinWidth="460"
+        Padding="24,20"
+        Background="#F414141A"
+        BorderBrush="#2EFFFFFF"
+        BorderThickness="1"
+        CornerRadius="20">
+        <StackPanel
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            Spacing="4">
 
-    <StackPanel
-        Margin="10"
-        HorizontalAlignment="Stretch"
-        VerticalAlignment="Stretch">
+            <TextBlock
+                Margin="0,0,0,4"
+                HorizontalAlignment="Center"
+                FontFamily="{StaticResource VKSansBold}"
+                FontSize="26"
+                Foreground="White"
+                Text="{x:Bind Title}" />
 
-        <TextBlock
-            Margin="20"
-            HorizontalAlignment="Center"
-            FontFamily="{StaticResource VKSansDemiBold}"
-            FontSize="28"
-            Opacity="1"
-            Text="{x:Bind Title}" />
+            <TextBlock
+                Margin="0,0,0,10"
+                HorizontalAlignment="Center"
+                FontFamily="{StaticResource VKSansRegular}"
+                FontSize="14"
+                Opacity="0.72"
+                Text="{x:Bind Subtitle}" />
 
-        <TextBlock
-            Margin="0,0,0,10"
-            HorizontalAlignment="Center"
-            FontFamily="{StaticResource VKSansRegular}"
-            FontSize="15"
-            Opacity="0.8"
-            Text="{x:Bind Subtitle}" />
+            <ListView
+                Padding="0"
+                ItemTemplateSelector="{StaticResource MyTemplateSelector}"
+                ItemsSource="{x:Bind mixCategories}"
+                SelectionMode="None"
+                AutomationProperties.Name="Список категорий настроек микса"
+                AutomationProperties.HelpText="Отображает доступные категории настроек для микса" />
 
+            <Grid Margin="0,18,0,0" ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
 
-        <ListView
-            Padding="0"
-            
-            ItemTemplateSelector="{StaticResource MyTemplateSelector}"
-            ItemsSource="{x:Bind mixCategories}"
-            SelectionMode="None"
-            AutomationProperties.Name="Список категорий настроек микса"
-            AutomationProperties.HelpText="Отображает доступные категории настроек для микса">
-   
-        </ListView>
+                <Button
+                    Grid.Column="0"
+                    Height="38"
+                    HorizontalAlignment="Stretch"
+                    Background="#1EFFFFFF"
+                    BorderBrush="#2EFFFFFF"
+                    BorderThickness="1"
+                    Command="{x:Bind ResetCommand}"
+                    Content="Сбросить"
+                    CornerRadius="19"
+                    FontFamily="{StaticResource VKSansMedium}"
+                    FontSize="13"
+                    AutomationProperties.Name="Сбросить настройки микса"
+                    AutomationProperties.HelpText="Возвращает настройки микса к значениям по умолчанию" />
 
-
-
-        <Grid Margin="0,20,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <Button
-                Grid.Column="1"
-                Margin="5,0,0,0"
-                HorizontalAlignment="Stretch"
-                Command="{x:Bind ApplyCommand}"
-                Content="Применить"
-                AutomationProperties.Name="Применить настройки микса"
-                AutomationProperties.HelpText="Сохраняет выбранные настройки микса" />
-            <Button
-                Grid.Column="0"
-                HorizontalAlignment="Stretch"
-                Command="{x:Bind ResetCommand}"
-                Content="Сбросить"
-                AutomationProperties.Name="Сбросить настройки микса"
-                AutomationProperties.HelpText="Возвращает настройки микса к значениям по умолчанию" />
-        </Grid>
-    </StackPanel>
+                <Button
+                    Grid.Column="1"
+                    Height="38"
+                    HorizontalAlignment="Stretch"
+                    Background="#F5FFFFFF"
+                    BorderThickness="0"
+                    Command="{x:Bind ApplyCommand}"
+                    Content="Применить"
+                    CornerRadius="19"
+                    FontFamily="{StaticResource VKSansDemiBold}"
+                    FontSize="13"
+                    Foreground="#121216"
+                    AutomationProperties.Name="Применить настройки микса"
+                    AutomationProperties.HelpText="Сохраняет выбранные настройки микса">
+                    <Button.Resources>
+                        <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E0FFFFFF" />
+                        <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#CCFFFFFF" />
+                        <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#121216" />
+                        <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#121216" />
+                    </Button.Resources>
+                </Button>
+            </Grid>
+        </StackPanel>
+    </Border>
 </Page>

@@ -19,7 +19,7 @@ namespace MusicX.Core.Models
         public bool IsFavorite { get; set; }
 
         [JsonProperty("owner_id")]
-        public int OwnerId { get; set; }
+        public long OwnerId { get; set; }
 
         [JsonProperty("owner_name")]
         public string OwnerName { get; set; }

@@ -203,6 +203,17 @@
                        HorizontalAlignment="Stretch"
                        VerticalAlignment="Stretch"
                        IsHitTestVisible="False" />
+            <!-- Виньетка глубины для читаемости шапок и нижнего островка -->
+            <Rectangle HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#58000000" Offset="0.0" />
+                        <GradientStop Color="#14000000" Offset="0.32" />
+                        <GradientStop Color="#1C000000" Offset="0.72" />
+                        <GradientStop Color="#88000000" Offset="1.0" />
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
         </Grid>
 
         <!-- Динамическое Ambient-свечение под цвет обложки (по всей площади и в шапке) -->
@@ -338,12 +349,6 @@
                         </NavigationViewItem.Icon>
                     </NavigationViewItem>
 
-                    <NavigationViewItem Content="Для Вас" AutomationProperties.Name="Для Вас" AutomationProperties.HelpText="Перейти к рекомендациям">
-                        <NavigationViewItem.Icon>
-                            <FontIcon Glyph="&#xEC32;" AutomationProperties.Name="Иконка рекомендаций" AutomationProperties.HelpText="Иконка раздела рекомендаций" />
-                        </NavigationViewItem.Icon>
-                    </NavigationViewItem>
-
                     <NavigationViewItem Content="Статистика" AutomationProperties.Name="Статистика" AutomationProperties.HelpText="Статистика прослушивания музыки">
                         <NavigationViewItem.Icon>
                             <FontIcon Glyph="&#xE9D9;" AutomationProperties.Name="Иконка статистики" AutomationProperties.HelpText="Иконка раздела статистики" />
@@ -352,7 +357,7 @@
 
                     <NavigationViewItem Content="Подборки и кеш" AutomationProperties.Name="Подборки и кеш" AutomationProperties.HelpText="Умные подборки и оффлайн-кеш треков">
                         <NavigationViewItem.Icon>
-                            <FontIcon Glyph="&#xE896;" AutomationProperties.Name="Иконка подборок и кеша" AutomationProperties.HelpText="Иконка раздела подборок и кеша" />
+                            <FontIcon Glyph="&#xE8F1;" AutomationProperties.Name="Иконка подборок и кеша" AutomationProperties.HelpText="Иконка раздела подборок и кеша" />
                         </NavigationViewItem.Icon>
                     </NavigationViewItem>
 

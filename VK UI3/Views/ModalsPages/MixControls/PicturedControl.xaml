@@ -17,7 +17,7 @@
         Margin="-5,10,-5,0"
         HorizontalAlignment="Stretch"
         VerticalAlignment="Center">
-        <TextBlock Margin="0,0,0,4" FontSize="20" HorizontalAlignment="Center" FontFamily="{ThemeResource VKSansBold}" x:Name="TitleText" />
+        <TextBlock Margin="4,4,0,8" FontSize="16" HorizontalAlignment="Left" FontFamily="{ThemeResource VKSansDemiBold}" x:Name="TitleText" />
 
         <universal:UniversalControl
             ScrollViewer.VerticalScrollBarVisibility="Visible"

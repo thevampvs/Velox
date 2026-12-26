@@ -77,13 +77,13 @@
 		<Grid
 			x:Name="SelectedGrid"
 			Background="{ThemeResource AccentAAFillColorDefaultBrush}"
-			CornerRadius="5"
+			CornerRadius="10"
 			Opacity="0" />
 		<Grid
 			x:Name="BorderSelectedGrid"
 			BorderBrush="{ThemeResource AccentAAFillColorDefaultBrush}"
-			BorderThickness="3"
-			CornerRadius="3"
+			BorderThickness="2"
+			CornerRadius="10"
 			Opacity="0" />
 
 
@@ -91,10 +91,10 @@
 			x:Name="Card"
 			Width="Auto"
 			Margin="0,0,0,0"
-			Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-			BorderBrush="{ThemeResource ApplicationForegroundThemeBrush}"
+			Background="#0AFFFFFF"
+			BorderBrush="Transparent"
 			BorderThickness="0"
-			CornerRadius="5">
+			CornerRadius="10">
 			<Grid.RenderTransform>
 				<TranslateTransform x:Name="CardHoverTranslate" X="0" />
 			</Grid.RenderTransform>
@@ -122,6 +122,7 @@
 					<ColumnDefinition Width="Auto" />
 					<ColumnDefinition Width="*" />
 					<ColumnDefinition Width="Auto" />
+					<ColumnDefinition Width="Auto" />
 				</Grid.ColumnDefinitions>
 
 
@@ -132,10 +133,10 @@
 					VerticalAlignment="Center">
 					<Grid
 						x:Name="ThumbBox"
-						Width="45"
-						Height="45"
+						Width="46"
+						Height="46"
 						Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}"
-						CornerRadius="5">
+						CornerRadius="8">
 						<FontIcon x:Name="DefaultTrackIcon" Foreground="{ThemeResource TextOnAccentFillColorSelectedText}" Glyph="&#xEC4F;" AutomationProperties.Name="Обложка трека" />
 
 						<Grid x:Name="ImageThumbGrid">
@@ -273,7 +274,8 @@
 							<TextBlock
 								x:Name="Title"
 								HorizontalAlignment="Left"
-								FontSize="16"
+								FontFamily="{StaticResource VKSansDemiBold}"
+								FontSize="15"
 								FontWeight="SemiBold"
 								Text="Музыка качает"
 								TextTrimming="CharacterEllipsis" AutomationProperties.Name="Название трека" />
@@ -295,20 +297,20 @@
 							</Border>
 							<Border
 								x:Name="ExplicitBadge"
-								Margin="5,1,0,0"
-								Width="13"
-								Height="13"
+								Margin="6,1,0,0"
+								Width="15"
+								Height="15"
 								VerticalAlignment="Center"
-								BorderBrush="{ThemeResource TextFillColorSecondaryBrush}"
-								BorderThickness="1.5"
-								CornerRadius="2.5"
+								Background="#22FFFFFF"
+								BorderThickness="0"
+								CornerRadius="4"
 								ToolTipService.ToolTip="Explicit Content"
 								Visibility="Collapsed">
 								<TextBlock
 									Text="E"
-									FontSize="8"
-									FontWeight="ExtraBold"
-									Opacity="0.9"
+									FontSize="9"
+									FontWeight="Bold"
+									Opacity="0.78"
 									HorizontalAlignment="Center"
 									VerticalAlignment="Center" />
 							</Border>
@@ -345,22 +347,55 @@
 						Grid.Column="0"
 						Margin="0,2,0,0"
 						HorizontalAlignment="Left"
-						FontSize="11"
-						Opacity="0.6"
+						FontSize="12"
+						Opacity="0.62"
 						Text="Artist"
 						TextTrimming="CharacterEllipsis"
 						TextWrapping="NoWrap" AutomationProperties.Name="Исполнитель" />
 
 				</StackPanel>
 
+				<!-- Быстрые действия при наведении -->
+				<StackPanel
+					x:Name="HoverQuickActions"
+					Grid.Column="3"
+					Orientation="Horizontal"
+					Spacing="4"
+					Margin="0,0,10,0"
+					VerticalAlignment="Center"
+					Opacity="0">
+					<Button
+						Width="30"
+						Height="30"
+						Padding="0"
+						CornerRadius="8"
+						Background="Transparent"
+						BorderThickness="0"
+						Click="QuickPlayNext_Click"
+						ToolTipService.ToolTip="Играть следующим">
+						<FontIcon Glyph="&#xE893;" FontSize="12" Opacity="0.85" />
+					</Button>
+					<Button
+						Width="30"
+						Height="30"
+						Padding="0"
+						CornerRadius="8"
+						Background="Transparent"
+						BorderThickness="0"
+						Click="QuickMenu_Click"
+						ToolTipService.ToolTip="Действия с треком">
+						<FontIcon Glyph="&#xE712;" FontSize="13" Opacity="0.85" />
+					</Button>
+				</StackPanel>
 
 				<TextBlock
 					x:Name="Time"
 					Grid.Column="4"
-					Margin="3,0,25,0"
+					Margin="3,0,22,0"
 					HorizontalAlignment="Right"
 					VerticalAlignment="Center"
-					Opacity="0.5"
+					FontSize="12"
+					Opacity="0.55"
 					Text="02:20" AutomationProperties.Name="Длительность трека" />
 			</Grid>
 

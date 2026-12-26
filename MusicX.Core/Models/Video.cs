@@ -75,7 +75,7 @@ namespace MusicX.Core.Models
         public int Id { get; set; }
 
         [JsonProperty("owner_id")]
-        public int OwnerId { get; set; }
+        public long OwnerId { get; set; }
 
         [JsonProperty("user_id")]
         public int UserId { get; set; }

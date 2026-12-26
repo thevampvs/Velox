@@ -77,24 +77,96 @@ namespace VK_UI3.Views
         private long _loadedTickMs = 0;
         private int _maxAnimatedBlockIndex = -1;
 
+        public static long PendingUserOwnerId { get; set; }
+        public long OwnerUserId { get; set; }
+
         private void SectionView_Loaded(object sender, RoutedEventArgs e)
         {
             _loadedTickMs = Environment.TickCount64;
             _maxAnimatedBlockIndex = -1;
             scrollViewer =SmallHelpers.FindScrollViewer(scrollVIew);
+
+            if (OwnerUserId == 0 && PendingUserOwnerId != 0)
+            {
+                OwnerUserId = PendingUserOwnerId;
+                PendingUserOwnerId = 0;
+            }
+            if (OwnerUserId != 0)
+            {
+                _ = LoadUserHeaderAsync(OwnerUserId);
+            }
+
             _ = Task.Run(async () =>
             {
                 if (this.section != null && this.section.Blocks != null && this.section.Blocks.Count != 0)
                 {
                     this.nextLoad = this.section.NextFrom;
                     loadBlocks(this.section.Blocks);
+
+                    if (string.IsNullOrEmpty(this.nextLoad))
+                    {
+                        loadedAll = true;
+                        this.DispatcherQueue.TryEnqueue(() =>
+                        {
+                            if (LoadingIndicator != null)
+                            {
+                                LoadingIndicator.IsActive = false;
+                                LoadingIndicator.Visibility = Visibility.Collapsed;
+                            }
+                        });
+                    }
+                    else
+                    {
+                        await LoadAsync();
+                    }
                 }
                 else
                 {
-
-                    LoadAsync();
+                    await LoadAsync();
                 }
             });
+        }
+
+        private async Task LoadUserHeaderAsync(long ownerId)
+        {
+            try
+            {
+                var users = await VK.api.Users.GetAsync(
+                    new[] { ownerId },
+                    VkNet.Enums.Filters.ProfileFields.Photo200 | VkNet.Enums.Filters.ProfileFields.Status | VkNet.Enums.Filters.ProfileFields.Counters);
+                var user = users?.FirstOrDefault();
+                if (user == null) return;
+
+                this.DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (UserHeaderBorder == null) return;
+                    UserHeaderBorder.Visibility = Visibility.Visible;
+                    UserNameText.Text = $"{user.FirstName} {user.LastName}".Trim();
+
+                    if (!string.IsNullOrWhiteSpace(user.Status))
+                    {
+                        UserStatusText.Text = user.Status;
+                        UserStatusText.Visibility = Visibility.Visible;
+                    }
+
+                    if (user.Counters?.Audios != null && user.Counters.Audios > 0)
+                    {
+                        UserTracksCountText.Text = $"Аудиозаписей: {user.Counters.Audios}";
+                        UserTracksCountText.Visibility = Visibility.Visible;
+                    }
+
+                    var photoUrl = user.Photo200?.ToString();
+                    if (!string.IsNullOrWhiteSpace(photoUrl))
+                    {
+                        try
+                        {
+                            UserAvatarImage.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(photoUrl));
+                        }
+                        catch { }
+                    }
+                });
+            }
+            catch { }
         }
 
         private void ListBlocks_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
@@ -299,7 +371,7 @@ namespace VK_UI3.Views
                     SectionType.None => loadSection(section.Id),
                     SectionType.Artist => LoadArtistSection(section.Id),
                     SectionType.Search => LoadSearchSection(section.Id),
-                    //_ => throw new ArgumentOutOfRangeException()
+                    _ => loadSection(section?.Id)
                 });
             }
             finally
@@ -355,7 +427,14 @@ namespace VK_UI3.Views
             catch (Exception e)
             {
                 blockLoad = false;
-               
+                this.DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (LoadingIndicator != null)
+                    {
+                        LoadingIndicator.IsActive = false;
+                        LoadingIndicator.Visibility = Visibility.Collapsed;
+                    }
+                });
                 throw e;
             }
         }

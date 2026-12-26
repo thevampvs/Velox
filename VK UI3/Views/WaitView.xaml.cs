@@ -190,6 +190,10 @@ namespace VK_UI3.Views
         {
             try
             {
+                if (long.TryParse(ownerID, out long parsedId))
+                {
+                    SectionView.PendingUserOwnerId = parsedId;
+                }
                 var artist = await VK.vkService.GetAudioUser(ownerID);
                 var preloaded = ResolveCatalogDefaultSection(artist);
                 if (preloaded?.Blocks != null && preloaded.Blocks.Count > 0)

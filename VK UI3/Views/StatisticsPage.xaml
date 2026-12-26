@@ -11,22 +11,22 @@
 
     <Page.Resources>
         <controls:AudioControlFlyOut x:Name="TrackContextFlyout" />
-        <!-- Стили для карточек статистики в едином стиле Velox -->
+        <!-- Стили для карточек статистики в едином стиле Velox Glass UI -->
         <Style x:Key="StatCardBorderStyle" TargetType="Border">
-            <Setter Property="Background" Value="{ThemeResource LayerOnAccentAcrylicFillColorDefault}" />
-            <Setter Property="BorderBrush" Value="#1AFFFFFF" />
+            <Setter Property="Background" Value="#10FFFFFF" />
+            <Setter Property="BorderBrush" Value="#1CFFFFFF" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="Padding" Value="16" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="18" />
         </Style>
 
         <Style x:Key="TopPodiumBorderStyle" TargetType="Border">
-            <Setter Property="Background" Value="#12FFFFFF" />
-            <Setter Property="BorderBrush" Value="#14FFFFFF" />
-            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="#0AFFFFFF" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Padding" Value="12,10" />
-            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="Margin" Value="0,0,0,5" />
         </Style>
     </Page.Resources>
 
@@ -76,27 +76,50 @@
 
                     <Button
                         x:Name="ExportWrappedButton"
+                        Height="34"
+                        Padding="16,0"
+                        CornerRadius="17"
+                        Background="#F5FFFFFF"
+                        Foreground="#121216"
+                        BorderThickness="0"
                         Click="ExportWrappedButton_Click"
-                        ToolTipService.ToolTip="Сохранить карточку итогов Velox Wrapped в PNG"
-                        Padding="10,6">
+                        ToolTipService.ToolTip="Сохранить карточку итогов Velox Wrapped в PNG">
+                        <Button.Resources>
+                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E0FFFFFF" />
+                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#CCFFFFFF" />
+                            <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#121216" />
+                            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#121216" />
+                        </Button.Resources>
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xE72D;" FontSize="14" />
-                            <TextBlock x:Name="ExportWrappedText" Text="Карточка" FontSize="12" />
+                            <FontIcon Glyph="&#xE72D;" FontSize="13" Foreground="#121216" />
+                            <TextBlock x:Name="ExportWrappedText" Text="Карточка" FontFamily="{StaticResource VKSansDemiBold}" FontSize="13" Foreground="#121216" />
                         </StackPanel>
                     </Button>
 
                     <Button
                         x:Name="RefreshButton"
+                        Width="34"
+                        Height="34"
+                        Padding="0"
+                        CornerRadius="17"
+                        Background="#16FFFFFF"
+                        BorderBrush="#24FFFFFF"
+                        BorderThickness="1"
                         Click="RefreshButton_Click"
-                        ToolTipService.ToolTip="Обновить статистику"
-                        Padding="8">
-                        <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                        ToolTipService.ToolTip="Обновить статистику">
+                        <FontIcon Glyph="&#xE72C;" FontSize="13" />
                     </Button>
 
                     <Button
                         x:Name="ClearButton"
-                        ToolTipService.ToolTip="Очистить историю прослушиваний"
-                        Padding="8">
+                        Width="34"
+                        Height="34"
+                        Padding="0"
+                        CornerRadius="17"
+                        Background="#16FFFFFF"
+                        BorderBrush="#24FFFFFF"
+                        BorderThickness="1"
+                        ToolTipService.ToolTip="Очистить историю прослушиваний">
                         <FontIcon Glyph="&#xE74D;" FontSize="14" Foreground="#FF6B6B" />
                         <Button.Flyout>
                             <Flyout>

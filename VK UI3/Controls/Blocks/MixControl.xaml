@@ -7,163 +7,230 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:VK_UI3.Controls.Blocks"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:palks="using:VK_UI3.Helpers.Animations"
-    xmlns:winui="using:WinUICommunity"
-    Height="300"
+    Height="310"
     Margin="0,8,0,0"
     HorizontalAlignment="Stretch"
     AutomationProperties.Name="Контроль микса"
     Background="Transparent"
     PointerPressed="UserControl_PointerPressed"
     mc:Ignorable="d">
-    <Grid CornerRadius="10">
+    <Grid
+        BorderBrush="#24FFFFFF"
+        BorderThickness="1"
+        CornerRadius="20">
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Offset="0" Color="#E00E1424" />
+                <GradientStop Offset="0.5" Color="#E0181026" />
+                <GradientStop Offset="1" Color="#E00D1B22" />
+            </LinearGradientBrush>
+        </Grid.Background>
 
+        <!-- Soft glowing multi-orb spheres -->
+        <Grid x:Name="OrbsLayer" IsHitTestVisible="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" CornerRadius="20" Background="Transparent" Opacity="0.78">
+            <!-- Left Purple Orb -->
+            <Ellipse
+                Width="260"
+                Height="260"
+                Margin="-300,0,0,0"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Opacity="0.68"
+                RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform>
+                    <CompositeTransform x:Name="Orb1Transform" />
+                </Ellipse.RenderTransform>
+                <Ellipse.Fill>
+                    <RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                        <GradientStop Offset="0" Color="#CCB838E8" />
+                        <GradientStop Offset="0.45" Color="#5A9A28C8" />
+                        <GradientStop Offset="0.88" Color="#009A28C8" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
 
-        <winui:OpacityMaskView
-            Grid.Row="0"
-            Grid.Column="0"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Stretch">
-            <winui:OpacityMaskView.OpacityMask>
-                <LinearGradientBrush MappingMode="RelativeToBoundingBox" StartPoint="1,0.2" EndPoint="1,1">
-                    <GradientStop Offset="0" Color="#FFFFFFFF" />
-                    <GradientStop Offset="0.05" Color="#FFFFFFFF" />
-                    <GradientStop Offset="0.55" Color="#FFFFFFFF" />
-                    <GradientStop Offset="0.95" Color="#00FFFFFF" />
-                    <GradientStop Offset="1" Color="#00FFFFFF" />
-                </LinearGradientBrush>
-            </winui:OpacityMaskView.OpacityMask>
+            <!-- Center-Left Emerald Orb -->
+            <Ellipse
+                Width="270"
+                Height="270"
+                Margin="-95,12,0,0"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Opacity="0.62"
+                RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform>
+                    <CompositeTransform x:Name="Orb2Transform" />
+                </Ellipse.RenderTransform>
+                <Ellipse.Fill>
+                    <RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                        <GradientStop Offset="0" Color="#CC18C88A" />
+                        <GradientStop Offset="0.48" Color="#52149E72" />
+                        <GradientStop Offset="0.88" Color="#00149E72" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
 
-            <winui:OpacityMaskView HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                <winui:OpacityMaskView.OpacityMask>
-                    <LinearGradientBrush MappingMode="RelativeToBoundingBox" StartPoint="1,0" EndPoint="0,1">
+            <!-- Center-Right Blue/Cyan Orb -->
+            <Ellipse
+                Width="275"
+                Height="275"
+                Margin="115,-8,0,0"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Opacity="0.64"
+                RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform>
+                    <CompositeTransform x:Name="Orb3Transform" />
+                </Ellipse.RenderTransform>
+                <Ellipse.Fill>
+                    <RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                        <GradientStop Offset="0" Color="#CC1A84FF" />
+                        <GradientStop Offset="0.46" Color="#521466CC" />
+                        <GradientStop Offset="0.88" Color="#001466CC" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+
+            <!-- Right Violet Orb -->
+            <Ellipse
+                Width="250"
+                Height="250"
+                Margin="325,8,0,0"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Opacity="0.58"
+                RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform>
+                    <CompositeTransform x:Name="Orb4Transform" />
+                </Ellipse.RenderTransform>
+                <Ellipse.Fill>
+                    <RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                        <GradientStop Offset="0" Color="#CC7B3FE4" />
+                        <GradientStop Offset="0.48" Color="#4E5A2AB0" />
+                        <GradientStop Offset="0.88" Color="#005A2AB0" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+
+            <!-- Subtle center highlight glow -->
+            <Ellipse
+                Width="220"
+                Height="220"
+                Margin="0,-16,0,0"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Opacity="0.20">
+                <Ellipse.Fill>
+                    <RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
                         <GradientStop Offset="0" Color="#FFFFFFFF" />
-                        <GradientStop Offset="0.05" Color="#FFFFFFFF" />
-                        <GradientStop Offset="0.30" Color="#FFFFFFFF" />
-                        <GradientStop Offset="0.95" Color="#00FFFFFF" />
-                        <GradientStop Offset="1" Color="#00FFFFFF" />
-                    </LinearGradientBrush>
-                </winui:OpacityMaskView.OpacityMask>
+                        <GradientStop Offset="0.88" Color="#00FFFFFF" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+        </Grid>
 
-                <StackPanel
-                    Grid.Row="0"
-                    Grid.Column="0"
-                    HorizontalAlignment="Stretch"
-                    VerticalAlignment="Stretch">
-                    <StackPanel.Background>
-                        <LinearGradientBrush StartPoint="1,0" EndPoint="0,1">
-                            <GradientStop Offset="0" Color="#eb54bd" />
-                            <GradientStop x:Name="leftC" Offset="0.4" Color="#0077ff" />
-                            <GradientStop Offset="0.5" Color="#0077ff" />
-                            <GradientStop x:Name="rightC" Offset="0.55" Color="#0077ff" />
-                            <GradientStop Offset="1" Color="#13c286" />
-                        </LinearGradientBrush>
-                    </StackPanel.Background>
-                </StackPanel>
-            </winui:OpacityMaskView>
-
-        </winui:OpacityMaskView>
-
-
-
+        <!-- Center Content -->
         <StackPanel
-            Grid.Row="0"
-            Grid.Column="0"
             HorizontalAlignment="Center"
-            VerticalAlignment="Center">
+            VerticalAlignment="Center"
+            Spacing="6">
             <Button
-                Grid.Row="0"
-                Width="75"
-                Height="75"
+                Width="68"
+                Height="68"
                 Padding="0"
+                Margin="0,0,0,4"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 AutomationProperties.Name="Кнопка воспроизведения микса"
-                Background="{ThemeResource LayerOnMicaBaseAltFillColorTertiaryBrush}"
+                Background="#D816161A"
+                BorderBrush="#40FFFFFF"
+                BorderThickness="1.5"
                 Click="Button_Click"
-                CornerRadius="50">
+                CornerRadius="34">
+                <Button.Resources>
+                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#F024242A" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#FF303038" />
+                </Button.Resources>
                 <Button.Content>
                     <FontIcon
                         x:Name="playPauseIcon"
-                        Margin="2.5,0,0,0"
-                        FontSize="30"
+                        Margin="3,0,0,0"
+                        FontSize="26"
+                        Foreground="White"
                         Glyph="&#xE768;" />
                 </Button.Content>
             </Button>
+
             <TextBlock
                 x:Name="upTextBox"
-                Grid.Row="1"
-                Margin="10"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 AutomationProperties.Name="Заголовок микса"
-                FontSize="40"
+                FontFamily="{StaticResource VKSansBold}"
+                FontSize="32"
+                FontWeight="Bold"
+                Foreground="White"
                 TextWrapping="Wrap">
-                Слушать VK микс
+                Слушать VK Микс
             </TextBlock>
-            <customBTN:AnimatedButton
-                x:Name="settingBTN"
-                Grid.Column="4"
-                Width="200"
-                Height="30"
-                Margin="0,0,0,5"
-                Padding="0"
-                HorizontalAlignment="Stretch"
-                VerticalAlignment="Stretch"
-                AutomationProperties.Name="Кнопка настройки микса"
-                Click="settingBTN_Click"
-                CornerRadius="5"
-                OriginalHeight="30"
-                OriginalMargin="0"
-                OriginalWidth="200">
 
-                <Grid
-                    Width="200"
-                    Height="30"
+            <TextBlock
+                x:Name="downTextBox"
+                Margin="0,-2,0,6"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="Описание микса"
+                FontFamily="{StaticResource VKSansRegular}"
+                FontSize="15"
+                Opacity="0.72"
+                TextWrapping="Wrap">
+                Музыкальные рекомендации для вас
+            </TextBlock>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
+                <customBTN:AnimatedButton
+                    x:Name="settingBTN"
+                    Width="156"
+                    Height="36"
+                    Margin="0"
+                    Padding="0"
                     HorizontalAlignment="Center"
-                    VerticalAlignment="Center">
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Кнопка настройки микса"
+                    Background="#22FFFFFF"
+                    BorderBrush="#30FFFFFF"
+                    BorderThickness="1"
+                    Click="settingBTN_Click"
+                    CornerRadius="18"
+                    OriginalHeight="36"
+                    OriginalMargin="0"
+                    OriginalWidth="156">
                     <StackPanel
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        Orientation="Horizontal">
-                        <FontIcon Glyph="&#xE713;" />
-                        <TextBlock Margin="10,0,0,0">Настроить</TextBlock>
+                        Orientation="Horizontal"
+                        Spacing="8">
+                        <FontIcon Glyph="&#xE9E9;" FontSize="14" VerticalAlignment="Center" />
+                        <TextBlock VerticalAlignment="Center" FontFamily="{StaticResource VKSansMedium}" FontSize="13">Настроить</TextBlock>
                     </StackPanel>
-                </Grid>
-
-
-            </customBTN:AnimatedButton>
+                </customBTN:AnimatedButton>
+            </StackPanel>
 
             <custom:ChoosenControl
                 x:Name="ChoosenControl"
-                Width="300"
-                Margin="0,5,0,0"
+                Width="270"
+                Margin="0,8,0,0"
+                HorizontalAlignment="Center"
                 AutomationProperties.Name="Выбор типа микса">
                 <custom:ChoosenControl.Buttons>
-
                     <Button>
                         VK Микс
                     </Button>
                     <Button Width="auto">
                         Моя музыка
                     </Button>
-
                 </custom:ChoosenControl.Buttons>
             </custom:ChoosenControl>
-
-            <TextBlock
-                x:Name="downTextBox"
-                Grid.Row="1"
-                Margin="10"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                AutomationProperties.Name="Описание микса"
-                FontSize="20"
-                Opacity="0.8"
-                TextWrapping="Wrap">
-                Музыкальные рекомендации для Вас
-            </TextBlock>
-
         </StackPanel>
 
     </Grid>

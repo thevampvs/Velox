@@ -49,17 +49,19 @@
 					</Grid.RenderTransform>
 					<StackPanel
 						VerticalAlignment="Top"
-						Background="{ThemeResource LayerOnAccentAcrylicFillColorDefault}"
-						CornerRadius="8">
+						Background="Transparent"
+						CornerRadius="14">
 						<Grid
 							Grid.Column="0"
 							Width="200"
 							Height="200"
-							Margin="5"
+							Margin="0"
 							Background="{ThemeResource LayerOnAccentAcrylicFillColorDefaultBrush}"
-							CornerRadius="4"
-							Translation="0,0,10">
-							<FontIcon Glyph="&#xE90B;" AutomationProperties.Name="Иконка плейлиста" AutomationProperties.HelpText="Стандартная иконка плейлиста" />
+							BorderBrush="#28FFFFFF"
+							BorderThickness="1"
+							CornerRadius="14"
+							Translation="0,0,16">
+							<FontIcon Glyph="&#xE90B;" FontSize="48" Opacity="0.45" AutomationProperties.Name="Иконка плейлиста" AutomationProperties.HelpText="Стандартная иконка плейлиста" />
 							<customs:GridImagesCustom
 								x:Name="GridThumbs"
 								Width="200"
@@ -81,15 +83,15 @@
 
 							<Grid
 								Margin="10"
-								Padding="10"
+								Padding="8"
 								HorizontalAlignment="Right"
 								VerticalAlignment="Bottom"
-								Background="{ThemeResource AcrylicBackgroundFillColorBaseBrush}"
-								CornerRadius="4"
-								Opacity="0.9"
+								Background="#AA121216"
+								CornerRadius="10"
+								Opacity="0.88"
 								AutomationProperties.Name="Тип плейлиста"
 								AutomationProperties.HelpText="Иконка, обозначающая тип плейлиста">
-								<FontIcon x:Name="FontIconTypeVk" Glyph="&#xE93C;" AutomationProperties.Name="Иконка типа" AutomationProperties.HelpText="Иконка, обозначающая тип плейлиста" />
+								<FontIcon x:Name="FontIconTypeVk" FontSize="14" Glyph="&#xE93C;" AutomationProperties.Name="Иконка типа" AutomationProperties.HelpText="Иконка, обозначающая тип плейлиста" />
 							</Grid>
 						</Grid>
 						<StackPanel
@@ -186,21 +188,45 @@
 				</Grid>
 
 
-				<StackPanel Grid.Column="1" Margin="10,0,0,0" AutomationProperties.Name="Информация о плейлисте" AutomationProperties.HelpText="Подробная информация о плейлисте">
+				<Button
+					x:Name="UploadTrack"
+					Grid.Column="1"
+					Width="38"
+					Height="38"
+					Padding="0"
+					HorizontalAlignment="Right"
+					VerticalAlignment="Top"
+					Background="#1AFFFFFF"
+					BorderBrush="#2CFFFFFF"
+					BorderThickness="1"
+					CornerRadius="10"
+					Click="UploadTrackClick"
+					Visibility="Collapsed"
+					ToolTipService.ToolTip="Загрузить свой трек"
+					AutomationProperties.Name="Загрузить трек"
+					AutomationProperties.HelpText="Загрузить собственный трек">
+					<Button.Resources>
+						<SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#2EFFFFFF" />
+						<SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#40FFFFFF" />
+					</Button.Resources>
+					<FontIcon Glyph="&#xE898;" FontSize="15" Foreground="White" />
+				</Button>
+
+				<StackPanel Grid.Column="1" Margin="22,6,0,0" VerticalAlignment="Bottom" AutomationProperties.Name="Информация о плейлисте" AutomationProperties.HelpText="Подробная информация о плейлисте">
 
 					<StackPanel
 						x:Name="TextsT"
-						Padding="10"
-						Background="{ThemeResource LayerOnAccentAcrylicFillColorDefault}"
-						CornerRadius="4"
-						Translation="0,0,16"
+						Padding="0"
+						Background="Transparent"
+						Spacing="4"
 						AutomationProperties.Name="Текстовая информация"
 						AutomationProperties.HelpText="Текстовая информация о плейлисте">
 						<TextBlock
 							x:Name="textBlock1"
-							Margin="10,0,0,0"
-							FontFamily="{StaticResource VKSansRegular}"
-							FontSize="33"
+							Margin="0"
+							FontFamily="{StaticResource VKSansBold}"
+							FontSize="40"
+							FontWeight="Bold"
 							Opacity="1"
 							TextTrimming="CharacterEllipsis"
 							AutomationProperties.Name="Название плейлиста"
@@ -209,11 +235,11 @@
 
 						<TextBlock
 							x:Name="DescriptionText"
-							MaxHeight="200"
-							Margin="10,0,0,0"
+							MaxHeight="72"
+							Margin="0"
 							FontFamily="{StaticResource VKSansRegular}"
-							FontSize="22"
-							Opacity="0.6"
+							FontSize="15"
+							Opacity="0.72"
 							TextTrimming="CharacterEllipsis"
 							TextWrapping="Wrap"
 							AutomationProperties.Name="Описание плейлиста"
@@ -226,12 +252,12 @@
 
 					<StackPanel
 						x:Name="AddInfo"
-						Margin="0,10,0,0"
-						Padding="10"
-						Background="{ThemeResource LayerOnAccentAcrylicFillColorDefault}"
-						Opacity="0.5"
-						Orientation="Vertical"
-						Translation="0,0,16"
+						Margin="0,8,0,0"
+						Padding="0"
+						Background="Transparent"
+						Opacity="0.65"
+						Orientation="Horizontal"
+						Spacing="12"
 						Visibility="{Binding Path=VisibileAddInfo}"
 						AutomationProperties.Name="Дополнительная информация"
 						AutomationProperties.HelpText="Дополнительная информация о плейлисте">
@@ -296,168 +322,123 @@
 					</StackPanel>
 
 					<Grid
-						Margin="0,10,0,0"
+						Margin="0,14,0,0"
+						Padding="8,5,10,5"
 						ColumnSpacing="10"
-						Background="{ThemeResource LayerOnAccentAcrylicFillColorDefault}"
-						CornerRadius="4">
+						Background="#12FFFFFF"
+						BorderBrush="#1CFFFFFF"
+						BorderThickness="1"
+						CornerRadius="14">
 						<Grid.ColumnDefinitions>
 							<ColumnDefinition Width="*" />
 							<ColumnDefinition Width="Auto" />
 						</Grid.ColumnDefinitions>
-					<GridView
+					<StackPanel
 						x:Name="stackPanel"
 						Grid.Column="0"
-						Margin="0"
-						Padding="10,5,5,2"
-						Background="Transparent"
-						CornerRadius="4"
+						Orientation="Horizontal"
+						Spacing="8"
+						VerticalAlignment="Center"
 						RenderTransformOrigin="0.5,0.5"
-						SelectionMode="None"
 						AutomationProperties.Name="Панель управления"
 						AutomationProperties.HelpText="Панель с кнопками управления плейлистом">
-						<GridView.ItemContainerStyle>
-							<Style TargetType="GridViewItem">
-								<Setter Property="HorizontalContentAlignment" Value="Left" />
-							</Style>
-						</GridView.ItemContainerStyle>
-						<Button
-							x:Name="AddPlaylist"
-							Width="170"
-							Margin="0,0,0,0"
-							Click="AddPlaylist_Click"
-							AutomationProperties.Name="Добавить плейлист"
-							AutomationProperties.HelpText="Добавить плейлист к себе">
-							<Button.Content>
-								<StackPanel Orientation="Horizontal">
-									<SymbolIcon x:Name="iconAdd" Symbol="Add" AutomationProperties.Name="Иконка добавления" AutomationProperties.HelpText="Иконка добавления плейлиста" />
-									<TextBlock
-										x:Name="textAdd"
-										Margin="10,0,0,0"
-										Text="Добавить к себе"
-										AutomationProperties.Name="Текст добавления"
-										AutomationProperties.HelpText="Текст кнопки добавления плейлиста" />
-								</StackPanel>
-							</Button.Content>
-						</Button>
 						<Button
 							x:Name="PlayPlaylist"
-							Width="170"
-							Margin="0,0,0,0"
+							Height="36"
+							Padding="18,0"
+							VerticalAlignment="Center"
+							VerticalContentAlignment="Center"
+							CornerRadius="18"
+							Background="#F5FFFFFF"
+							Foreground="#121216"
+							BorderThickness="0"
 							Click="PlayPlaylist_Click"
 							AutomationProperties.Name="Воспроизвести плейлист"
 							AutomationProperties.HelpText="Начать воспроизведение плейлиста">
+							<Button.Resources>
+								<SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E0FFFFFF" />
+								<SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#CCFFFFFF" />
+								<SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#121216" />
+								<SolidColorBrush x:Key="ButtonForegroundPressed" Color="#121216" />
+							</Button.Resources>
 							<Button.Content>
-								<StackPanel Orientation="Horizontal">
-									<SymbolIcon Symbol="Play" AutomationProperties.Name="Иконка воспроизведения" AutomationProperties.HelpText="Иконка воспроизведения плейлиста" />
-									<TextBlock Margin="10,0,0,0" Text="Воспроизвести" AutomationProperties.Name="Текст воспроизведения" AutomationProperties.HelpText="Текст кнопки воспроизведения плейлиста" />
+								<StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+									<FontIcon Glyph="&#xE768;" FontSize="13" VerticalAlignment="Center" Foreground="#121216" AutomationProperties.Name="Иконка воспроизведения" AutomationProperties.HelpText="Иконка воспроизведения плейлиста" />
+									<TextBlock VerticalAlignment="Center" FontFamily="{StaticResource VKSansDemiBold}" FontSize="13" Foreground="#121216" Text="Воспроизвести" AutomationProperties.Name="Текст воспроизведения" AutomationProperties.HelpText="Текст кнопки воспроизведения плейлиста" />
 								</StackPanel>
 							</Button.Content>
 						</Button>
 
 						<Button
 							x:Name="ShufflePlaylist"
-							Width="170"
-							Margin="0,0,0,0"
+							Height="36"
+							Padding="16,0"
+							VerticalAlignment="Center"
+							VerticalContentAlignment="Center"
+							CornerRadius="18"
+							Background="#24FFFFFF"
+							BorderBrush="#32FFFFFF"
+							BorderThickness="1"
 							Click="ShufflePlaylist_Click"
 							AutomationProperties.Name="Перемешать плейлист"
 							AutomationProperties.HelpText="Воспроизвести плейлист в случайном порядке">
 							<Button.Content>
-								<StackPanel Orientation="Horizontal">
-									<FontIcon FontSize="15" Glyph="&#xE8B1;" />
-									<TextBlock Margin="10,0,0,0" Text="Перемешать" />
+								<StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+									<FontIcon FontSize="14" VerticalAlignment="Center" Glyph="&#xE8B1;" />
+									<TextBlock VerticalAlignment="Center" FontFamily="{StaticResource VKSansMedium}" FontSize="13" Text="Перемешать" />
+								</StackPanel>
+							</Button.Content>
+						</Button>
+
+						<Button
+							x:Name="AddPlaylist"
+							Height="36"
+							Padding="16,0"
+							VerticalAlignment="Center"
+							VerticalContentAlignment="Center"
+							CornerRadius="18"
+							Background="#18FFFFFF"
+							BorderBrush="#24FFFFFF"
+							BorderThickness="1"
+							Click="AddPlaylist_Click"
+							AutomationProperties.Name="Добавить плейлист"
+							AutomationProperties.HelpText="Добавить плейлист к себе">
+							<Button.Content>
+								<StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+									<FontIcon x:Name="iconAdd" FontSize="14" VerticalAlignment="Center" Glyph="&#xE710;" AutomationProperties.Name="Иконка добавления" AutomationProperties.HelpText="Иконка добавления плейлиста" />
+									<TextBlock
+										x:Name="textAdd"
+										VerticalAlignment="Center"
+										FontFamily="{StaticResource VKSansMedium}"
+										FontSize="13"
+										Text="Добавить к себе"
+										AutomationProperties.Name="Текст добавления"
+										AutomationProperties.HelpText="Текст кнопки добавления плейлиста" />
 								</StackPanel>
 							</Button.Content>
 						</Button>
 
 						<Button
 							x:Name="EditPlaylist"
-							Width="170"
-							Margin="0,0,0,0"
+							Height="36"
+							Padding="16,0"
+							VerticalAlignment="Center"
+							VerticalContentAlignment="Center"
+							CornerRadius="18"
+							Background="#18FFFFFF"
+							BorderBrush="#24FFFFFF"
+							BorderThickness="1"
 							Click="EditPlaylist_Click"
 							AutomationProperties.Name="Редактировать плейлист"
 							AutomationProperties.HelpText="Редактировать информацию о плейлисте">
 							<Button.Content>
-								<StackPanel Orientation="Horizontal">
-									<SymbolIcon Symbol="Edit" AutomationProperties.Name="Иконка редактирования" AutomationProperties.HelpText="Иконка редактирования плейлиста" />
-									<TextBlock Margin="10,0,0,0" Text="Редактировать" AutomationProperties.Name="Текст редактирования" AutomationProperties.HelpText="Текст кнопки редактирования плейлиста" />
+								<StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+									<FontIcon FontSize="14" VerticalAlignment="Center" Glyph="&#xE70F;" AutomationProperties.Name="Иконка редактирования" AutomationProperties.HelpText="Иконка редактирования плейлиста" />
+									<TextBlock VerticalAlignment="Center" FontFamily="{StaticResource VKSansMedium}" FontSize="13" Text="Редактировать" AutomationProperties.Name="Текст редактирования" AutomationProperties.HelpText="Текст кнопки редактирования плейлиста" />
 								</StackPanel>
 							</Button.Content>
 						</Button>
-
-						<Button
-							x:Name="DownloadPlaylist"
-							Width="170"
-							Margin="0,0,0,0"
-							HorizontalAlignment="Left"
-							Click="DownloadPlaylist_Click"
-							AutomationProperties.Name="Скачать плейлист"
-							AutomationProperties.HelpText="Скачать все треки из плейлиста">
-							<Button.Flyout>
-								<MenuFlyout x:Name="folderFlyOut" AutomationProperties.Name="Меню выбора папки" AutomationProperties.HelpText="Меню для выбора папки загрузки">
-									<MenuFlyoutItem Click="choosePath" Text="Выбрать путь" AutomationProperties.Name="Выбрать путь" AutomationProperties.HelpText="Выбрать папку для загрузки">
-										<MenuFlyoutItem.Icon>
-											<FontIcon Glyph="&#xECC8;" AutomationProperties.Name="Иконка выбора папки" AutomationProperties.HelpText="Иконка выбора папки загрузки" />
-										</MenuFlyoutItem.Icon>
-									</MenuFlyoutItem>
-								</MenuFlyout>
-							</Button.Flyout>
-							<Button.Content>
-								<StackPanel Orientation="Horizontal">
-
-									<SymbolIcon Symbol="Download" AutomationProperties.Name="Иконка загрузки" AutomationProperties.HelpText="Иконка загрузки плейлиста" />
-									<TextBlock Margin="10,0,0,0" Text="Скачать" AutomationProperties.Name="Текст загрузки" AutomationProperties.HelpText="Текст кнопки загрузки плейлиста" />
-								</StackPanel>
-							</Button.Content>
-
-
-						</Button>
-
-						<Button
-							x:Name="UploadTrack"
-							Width="170"
-							Margin="0,0,0,0"
-							HorizontalAlignment="Left"
-							Click="UploadTrackClick"
-							Visibility="Collapsed"
-							AutomationProperties.Name="Загрузить трек"
-							AutomationProperties.HelpText="Загрузить собственный трек">
-
-							<Button.Content>
-								<StackPanel Orientation="Horizontal">
-									<SymbolIcon Symbol="Upload" AutomationProperties.Name="Иконка загрузки" AutomationProperties.HelpText="Иконка загрузки трека" />
-									<TextBlock Margin="10,0,0,0" Text="Загрузить свою" AutomationProperties.Name="Текст загрузки" AutomationProperties.HelpText="Текст кнопки загрузки трека" />
-								</StackPanel>
-							</Button.Content>
-
-
-						</Button>
-
-						<Button
-							x:Name="GeneratePlayList"
-							Width="170"
-							Margin="0,0,0,0"
-							HorizontalAlignment="Left"
-							Click="GeneratePlayList_Click"
-							AutomationProperties.Name="Сгенерировать плейлист"
-							AutomationProperties.HelpText="Сгенерировать новый плейлист на основе текущего">
-
-							<Button.Content>
-								<StackPanel Orientation="Horizontal">
-									<FontIcon FontSize="16" Glyph="&#xF133;" AutomationProperties.Name="Иконка генерации" AutomationProperties.HelpText="Иконка генерации плейлиста" />
-									<TextBlock
-										Margin="10,2.5,0,0"
-										HorizontalAlignment="Center"
-										FontSize="10"
-										Text="Сгенерировать плейлист"
-										TextWrapping="Wrap"
-										AutomationProperties.Name="Текст генерации"
-										AutomationProperties.HelpText="Текст кнопки генерации плейлиста" />
-								</StackPanel>
-							</Button.Content>
-
-
-						</Button>
-					</GridView>
+					</StackPanel>
 
 						<!-- Быстрая сортировка и фильтр справа в полосе действий -->
 						<StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,10,0">
@@ -507,7 +488,7 @@
 		<ListView.ItemTemplate>
 			<DataTemplate>
 				<custom:TrackControl
-					Margin="0,0,0,8"
+					Margin="0,0,0,4"
 					FocusVisualPrimaryBrush="Transparent"
 					FocusVisualSecondaryThickness="0"
 					AutomationProperties.Name="Элемент трека"

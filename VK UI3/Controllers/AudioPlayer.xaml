@@ -81,6 +81,51 @@
 			<Setter Property="CornerRadius" Value="8" />
 			<Setter Property="FontFamily" Value="{StaticResource VKSansDemiBold}" />
 		</Style>
+
+		<Style x:Key="PlayerGhostBtnStyle" TargetType="Button">
+			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="BorderBrush" Value="Transparent" />
+			<Setter Property="BorderThickness" Value="0" />
+			<Setter Property="CornerRadius" Value="8" />
+			<Setter Property="Padding" Value="0" />
+			<Setter Property="FocusVisualPrimaryThickness" Value="0" />
+			<Setter Property="FocusVisualSecondaryThickness" Value="0" />
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Border
+							x:Name="GhostRoot"
+							Background="{TemplateBinding Background}"
+							CornerRadius="{TemplateBinding CornerRadius}"
+							Padding="{TemplateBinding Padding}">
+							<ContentPresenter
+								Content="{TemplateBinding Content}"
+								HorizontalAlignment="Center"
+								VerticalAlignment="Center" />
+							<VisualStateManager.VisualStateGroups>
+								<VisualStateGroup x:Name="CommonStates">
+									<VisualState x:Name="Normal" />
+									<VisualState x:Name="PointerOver">
+										<Storyboard>
+											<ObjectAnimationUsingKeyFrames Storyboard.TargetName="GhostRoot" Storyboard.TargetProperty="Background">
+												<DiscreteObjectKeyFrame KeyTime="0" Value="#24FFFFFF" />
+											</ObjectAnimationUsingKeyFrames>
+										</Storyboard>
+									</VisualState>
+									<VisualState x:Name="Pressed">
+										<Storyboard>
+											<ObjectAnimationUsingKeyFrames Storyboard.TargetName="GhostRoot" Storyboard.TargetProperty="Background">
+												<DiscreteObjectKeyFrame KeyTime="0" Value="#38FFFFFF" />
+											</ObjectAnimationUsingKeyFrames>
+										</Storyboard>
+									</VisualState>
+								</VisualStateGroup>
+							</VisualStateManager.VisualStateGroups>
+						</Border>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
 	</Page.Resources>
 
 	<Grid
@@ -101,9 +146,9 @@
 		<Border
 			x:Name="PlayerBackgroundBorder"
 			Background="{ThemeResource AcrylicInAppFillColorBaseBrush}"
-			BorderBrush="#24FFFFFF"
+			BorderBrush="#2AFFFFFF"
 			BorderThickness="1"
-			CornerRadius="12"
+			CornerRadius="16"
 			Translation="0,0,16"
 			IsHitTestVisible="False">
 			<Border.Shadow>
@@ -113,7 +158,7 @@
 
 		<Border
 			x:Name="LiquidGlassOverlay"
-			CornerRadius="12"
+			CornerRadius="16"
 			BorderThickness="1"
 			Visibility="Collapsed"
 			IsHitTestVisible="False" />
@@ -216,22 +261,23 @@
 			HorizontalAlignment="Stretch"
 			VerticalAlignment="Stretch"
 			Background="Transparent"
-			CornerRadius="12"
+			CornerRadius="16"
 			IsHitTestVisible="False">
 			<Border
 				x:Name="RedRectangle"
 				Width="0"
+				Height="3"
 				HorizontalAlignment="Left"
-				VerticalAlignment="Stretch"
-				Background="{ThemeResource AccentAAFillColorDisabledBrush}"
-				CornerRadius="12,0,0,12"
+				VerticalAlignment="Top"
+				Background="{ThemeResource AccentAAFillColorDefaultBrush}"
+				CornerRadius="2"
 				IsHitTestVisible="False" />
 		</Border>
 		<!--  Основной контент  -->
 		<Grid HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
 			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="75" />
-				<ColumnDefinition Width="150" />
+				<ColumnDefinition Width="72" />
+				<ColumnDefinition Width="220" />
 				<ColumnDefinition Width="*" />
 				<ColumnDefinition Width="Auto" />
 			</Grid.ColumnDefinitions>
@@ -250,76 +296,76 @@
 					HorizontalAlignment="Center"
 					VerticalAlignment="Stretch"
 					CornerRadius="8"
-					Orientation="Horizontal">
+					Orientation="Horizontal"
+					Spacing="6">
 
 					<Button
 						x:Name="repeatBTN"
-						Grid.Column="4"
-						Width="35"
-						Height="35"
-						Margin="0,0,8,0"
-						Padding="0"
-						Background="Transparent"
+						Style="{StaticResource PlayerGhostBtnStyle}"
+						Width="34"
+						Height="34"
 						Tapped="repeatBTN_Tapped"
 						AutomationProperties.Name="Повтор">
 						<FontIcon
 							x:Name="repeatBTNIcon"
 							FontSize="14"
+							Opacity="0.82"
 							Glyph="&#xE8B1;" />
 					</Button>
 
 
 					<Button
 						x:Name="PreviousBTN"
-						Grid.Column="0"
-						Width="35"
-						Height="35"
-						Margin="0,0,0,0"
-						Padding="0"
-						Background="Transparent"
-						FocusVisualPrimaryBrush="Transparent"
-						FocusVisualSecondaryThickness="0"
+						Style="{StaticResource PlayerGhostBtnStyle}"
+						Width="36"
+						Height="36"
 						Tapped="PreviousBTN_Tapped"
 						AutomationProperties.Name="Предыдущий трек">
-						<FontIcon FontSize="12" Glyph="&#xE100;" />
+						<FontIcon FontSize="13" Glyph="&#xE100;" />
 					</Button>
 
 					<Button
 						x:Name="PlayPauseBTN"
 						Width="40"
 						Height="40"
-						Margin="8,0,8,0"
+						Margin="4,0,4,0"
 						Padding="0"
-						Background="Transparent"
+						CornerRadius="20"
+						Background="#F5FFFFFF"
+						Foreground="#121216"
+						BorderThickness="0"
 						Tapped="Button_Play_Tapped"
 						AutomationProperties.Name="Воспроизвести">
+						<Button.Resources>
+							<SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E2FFFFFF" />
+							<SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#CCFFFFFF" />
+							<SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#121216" />
+							<SolidColorBrush x:Key="ButtonForegroundPressed" Color="#121216" />
+						</Button.Resources>
 						<FontIcon
 							x:Name="PlayBTN"
 							FontSize="14"
+							Foreground="#121216"
 							Glyph="&#xE102;" />
 					</Button>
 
 					<Button
 						x:Name="NextBTN"
-						Width="35"
-						Height="35"
-						Margin="0,0,8,0"
-						Padding="0"
-						Background="Transparent"
+						Style="{StaticResource PlayerGhostBtnStyle}"
+						Width="36"
+						Height="36"
 						Tapped="NextBTN_Tapped"
 						AutomationProperties.Name="Следующий трек">
-						<FontIcon FontSize="12" Glyph="&#xE101;" />
+						<FontIcon FontSize="13" Glyph="&#xE101;" />
 					</Button>
 
 
 
 
 					<Button
-						Grid.Column="4"
-						Width="35"
-						Height="35"
-						Padding="0"
-						Background="Transparent"
+						Style="{StaticResource PlayerGhostBtnStyle}"
+						Width="34"
+						Height="34"
 						AutomationProperties.Name="Громкость">
 						<FontIcon
 							x:Name="VolumeIcon"
@@ -416,9 +462,9 @@
 			</Grid>
 			<Grid
 				Grid.Column="1"
-				Width="150"
+				Width="216"
 				MaxHeight="75"
-				Margin="0,6,8,6"
+				Margin="4,6,8,6"
 				Tapped="Grid_Tapped">
 				<Grid.RowDefinitions>
 					<RowDefinition Height="*" />
@@ -436,6 +482,8 @@
 					<TextBlock
 						x:Name="TitleTextBlock"
 						MinWidth="0"
+						FontFamily="{StaticResource VKSansDemiBold}"
+						FontSize="14"
 						VerticalAlignment="Center"
 						Loaded="TitleTextBlock_Loaded"
 						Opacity="1"
@@ -487,37 +535,32 @@
 
 			<StackPanel
 				Grid.Column="3"
-				Margin="0,0,6,0"
+				Margin="0,0,10,0"
 				HorizontalAlignment="Center"
 				Orientation="Horizontal"
-				Spacing="8">
+				Spacing="4">
 				<Button
 					x:Name="openLirycBTN"
-					Grid.Column="0"
-					Width="32"
-					Height="32"
-					Padding="0"
-					Background="Transparent"
+					Style="{StaticResource PlayerGhostBtnStyle}"
+					Width="34"
+					Height="34"
 					Tapped="openLirycBTN_Tapped"
 					AutomationProperties.Name="Открыть текст песни">
-					<TextBlock>T</TextBlock>
+					<TextBlock FontFamily="{StaticResource VKSansDemiBold}" FontSize="13">T</TextBlock>
 					<ToolTipService.ToolTip>
 						<ToolTip Content="Открыть текст песни" />
 					</ToolTipService.ToolTip>
-
 				</Button>
 
 				<Button
 					x:Name="OpenEqalizer"
-					Grid.Column="0"
-					Width="32"
-					Height="32"
-					Padding="0"
-					Background="Transparent"
+					Style="{StaticResource PlayerGhostBtnStyle}"
+					Width="34"
+					Height="34"
 					Click="OpenEqalizer_Click"
 					Tapped="OpenEqalizer_Tapped"
 					AutomationProperties.Name="Настройки звука">
-					<FontIcon Glyph="&#xE9E9;" />
+					<FontIcon Glyph="&#xE9E9;" FontSize="14" />
 					<ToolTipService.ToolTip>
 						<ToolTip Content="Настройки звука" />
 					</ToolTipService.ToolTip>
@@ -525,14 +568,12 @@
 
 				<Button
 					x:Name="OpenMiniPlayer"
-					Grid.Column="0"
-					Width="32"
-					Height="32"
-					Padding="0"
-					Background="Transparent"
+					Style="{StaticResource PlayerGhostBtnStyle}"
+					Width="34"
+					Height="34"
 					Click="OpenMiniPlayer_Click"
 					AutomationProperties.Name="Мини-плеер">
-					<FontIcon Glyph="&#xEE49;" FontSize="13" />
+					<FontIcon Glyph="&#xEE49;" FontSize="14" />
 					<ToolTipService.ToolTip>
 						<ToolTip Content="Мини-плеер (Поверх всех окон)" />
 					</ToolTipService.ToolTip>
@@ -540,11 +581,9 @@
 
 				<Button
 					x:Name="AudioDeviceBTN"
-					Grid.Column="0"
-					Width="32"
-					Height="32"
-					Padding="0"
-					Background="Transparent"
+					Style="{StaticResource PlayerGhostBtnStyle}"
+					Width="34"
+					Height="34"
 					AutomationProperties.Name="Устройство вывода звука">
 					<FontIcon Glyph="&#xE7F5;" FontSize="14" />
 					<ToolTipService.ToolTip>
@@ -556,11 +595,9 @@
 				</Button>
 
 				<Button
-					Grid.Column="0"
-					Width="32"
-					Height="32"
-					Padding="0"
-					Background="Transparent"
+					Style="{StaticResource PlayerGhostBtnStyle}"
+					Width="34"
+					Height="34"
 					Tapped="goToPlayList_BTN"
 					AutomationProperties.Name="Посмотреть текущий список воспроизведения">
 					<SymbolIcon Symbol="List" />
@@ -571,14 +608,13 @@
 
 				<Button
 					x:Name="listenTogetherBTN"
-					Width="32"
-					Height="32"
-					Padding="0"
-					Background="Transparent"
+					Style="{StaticResource PlayerGhostBtnStyle}"
+					Width="34"
+					Height="34"
 					AutomationProperties.Name="Совместное прослушивание">
 					<Image
-						Width="20"
-						Height="20"
+						Width="18"
+						Height="18"
 						Source="ms-appx:///Assets/UIs/ic_fluent_people_24_regular.png"
 						Stretch="Uniform" />
 					<ToolTipService.ToolTip>
@@ -595,10 +631,9 @@
 
 				<Button
 					x:Name="sleepTimerBTN"
-					Width="32"
-					Height="32"
-					Padding="0"
-					Background="Transparent"
+					Style="{StaticResource PlayerGhostBtnStyle}"
+					Width="34"
+					Height="34"
 					AutomationProperties.Name="Таймер сна">
 					<Grid>
 						<FontIcon
@@ -629,14 +664,12 @@
 				</Button>
 				<Button
 					x:Name="trackDoingBTN"
-					Grid.Column="4"
-					Width="32"
-					Height="32"
-					Padding="0"
-					Background="Transparent"
+					Style="{StaticResource PlayerGhostBtnStyle}"
+					Width="34"
+					Height="34"
 					Tapped="trackDoingBTN_Tapped"
 					AutomationProperties.Name="Действия с треком">
-					<FontIcon Glyph="&#xE712;" />
+					<FontIcon Glyph="&#xE712;" FontSize="15" />
 				</Button>
 			</StackPanel>
 

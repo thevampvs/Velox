@@ -28,6 +28,61 @@
 			SelectionMode="None"
 			AutomationProperties.Name="Список блоков"
 			AutomationProperties.HelpText="Список блоков содержимого раздела">
+			<ListView.Header>
+				<Border
+					x:Name="UserHeaderBorder"
+					Visibility="Collapsed"
+					Margin="16,12,16,6"
+					Padding="18,16"
+					CornerRadius="16"
+					Background="#12FFFFFF"
+					BorderBrush="#20FFFFFF"
+					BorderThickness="1">
+					<Grid ColumnSpacing="16">
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="Auto" />
+							<ColumnDefinition Width="*" />
+						</Grid.ColumnDefinitions>
+						<Border
+							Grid.Column="0"
+							Width="76"
+							Height="76"
+							CornerRadius="38"
+							Background="#22FFFFFF"
+							BorderBrush="#2EFFFFFF"
+							BorderThickness="1">
+							<Grid>
+								<FontIcon Glyph="&#xE77B;" FontSize="28" Opacity="0.45" HorizontalAlignment="Center" VerticalAlignment="Center" />
+								<Image x:Name="UserAvatarImage" Stretch="UniformToFill" />
+							</Grid>
+						</Border>
+						<StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+							<TextBlock
+								x:Name="UserNameText"
+								FontFamily="{StaticResource VKSansBold}"
+								FontSize="24"
+								FontWeight="Bold"
+								Foreground="White"
+								TextTrimming="CharacterEllipsis" />
+							<TextBlock
+								x:Name="UserStatusText"
+								FontFamily="{StaticResource VKSansRegular}"
+								FontSize="13"
+								Opacity="0.72"
+								TextTrimming="CharacterEllipsis"
+								TextWrapping="Wrap"
+								MaxLines="2"
+								Visibility="Collapsed" />
+							<TextBlock
+								x:Name="UserTracksCountText"
+								FontFamily="{StaticResource VKSansMedium}"
+								FontSize="12"
+								Opacity="0.58"
+								Visibility="Collapsed" />
+						</StackPanel>
+					</Grid>
+				</Border>
+			</ListView.Header>
 			<ListView.Footer>
 				<ProgressRing
 					x:Name="LoadingIndicator"

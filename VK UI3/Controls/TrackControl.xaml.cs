@@ -471,16 +471,16 @@ namespace VK_UI3.Controls
         private const int VK_CONTROL = 0x11;
         private const int VK_SHIFT = 0x10;
 
+        private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush _idleCardBrush = new(Windows.UI.Color.FromArgb(0x0A, 0xFF, 0xFF, 0xFF));
+        private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush _hoverCardBrush = new(Windows.UI.Color.FromArgb(0x20, 0xFF, 0xFF, 0xFF));
+
         private void SetCardHoverBrush(bool hovered)
         {
             if (Card == null) return;
-            string key = hovered ? "CardBackgroundFillColorSecondaryBrush" : "CardBackgroundFillColorDefaultBrush";
-            if (Application.Current?.Resources != null &&
-                Application.Current.Resources.TryGetValue(key, out var brushObj) &&
-                brushObj is Microsoft.UI.Xaml.Media.Brush brush)
-            {
-                Card.Background = brush;
-            }
+            Card.Background = hovered ? _hoverCardBrush : _idleCardBrush;
+
+            if (HoverQuickActions != null)
+                HoverQuickActions.Opacity = hovered ? 1.0 : 0.0;
 
             if (hovered)
             {
@@ -492,6 +492,32 @@ namespace VK_UI3.Controls
                 CardHoverInStoryboard?.Pause();
                 CardHoverOutStoryboard?.Begin();
             }
+        }
+
+        private void QuickPlayNext_Click(object sender, RoutedEventArgs e)
+        {
+            if (dataTrack != null)
+            {
+                VK_UI3.Services.MediaPlayerService.EnqueuePlayNext(dataTrack);
+            }
+        }
+
+        private void QuickMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement fe && FlyOutControl != null)
+            {
+                FlyOutControl.ShowAt(fe);
+            }
+        }
+
+        private static bool IsInsideButton(DependencyObject obj)
+        {
+            while (obj != null)
+            {
+                if (obj is Microsoft.UI.Xaml.Controls.Button) return true;
+                obj = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(obj);
+            }
+            return false;
         }
 
         private void UCcontrol_PointerEntered(object sender, PointerRoutedEventArgs e)
@@ -579,6 +605,8 @@ namespace VK_UI3.Controls
         // private void CoreWindow_KeyUp ...
         private void UCcontrol_Tapped(object sender, TappedRoutedEventArgs e)
         {
+            if (e.OriginalSource is DependencyObject src && IsInsideButton(src))
+                return;
 
             // Проверяем состояние клавиш модификаторов
             var isCtrlPressed = InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.Control)

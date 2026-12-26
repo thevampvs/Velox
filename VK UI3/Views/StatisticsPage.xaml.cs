@@ -573,6 +573,8 @@ namespace VK_UI3.Views
 
                             ArtistsListView.ItemsSource = artistItems;
                             EmptyArtistsBorder.Visibility = artistItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+                            _ = EnrichArtistAvatarsAsync(artistItems);
                         }
                         catch (Exception ex)
                         {
@@ -731,25 +733,171 @@ namespace VK_UI3.Views
             }
         }
 
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (string? Id, string? PhotoUrl)> _artistResolveCache = new(StringComparer.OrdinalIgnoreCase);
+
+        private static async Task<(string? Id, string? PhotoUrl)> ResolveVkArtistAsync(string artistName)
+        {
+            if (string.IsNullOrWhiteSpace(artistName)) return (null, null);
+            var key = artistName.Trim();
+            if (_artistResolveCache.TryGetValue(key, out var cached) && (!string.IsNullOrEmpty(cached.Id) || !string.IsNullOrEmpty(cached.PhotoUrl)))
+                return cached;
+
+            try
+            {
+                var res = await VK.vkService.GetAudioSearchAsync(key);
+                MusicX.Core.Models.General.ResponseData? secResp = null;
+
+                // catalog.getAudioSearch does not return blocks when query != null, so fetch DefaultSection explicitly
+                if (!string.IsNullOrEmpty(res?.Catalog?.DefaultSection))
+                {
+                    try
+                    {
+                        secResp = await VK.vkService.GetSectionAsync(res.Catalog.DefaultSection);
+                    }
+                    catch { }
+                }
+
+                var candidates = new List<MusicX.Core.Models.Artist>();
+                if (res?.Artists != null) candidates.AddRange(res.Artists);
+                if (secResp?.Artists != null) candidates.AddRange(secResp.Artists);
+
+                if (res?.Catalog?.Sections != null)
+                {
+                    foreach (var s in res.Catalog.Sections)
+                    {
+                        if (s?.Blocks == null) continue;
+                        foreach (var b in s.Blocks)
+                        {
+                            if (b?.Artists != null)
+                                candidates.AddRange(b.Artists);
+                        }
+                    }
+                }
+                if (secResp?.Section?.Blocks != null)
+                {
+                    foreach (var b in secResp.Section.Blocks)
+                    {
+                        if (b?.Artists != null)
+                            candidates.AddRange(b.Artists);
+                    }
+                }
+
+                var match = candidates.FirstOrDefault(a => a != null && string.Equals(a.Name?.Trim(), key, StringComparison.OrdinalIgnoreCase))
+                    ?? candidates.FirstOrDefault(a => a != null && !string.IsNullOrEmpty(a.Name) && a.Name.Contains(key, StringComparison.OrdinalIgnoreCase))
+                    ?? candidates.FirstOrDefault(a => a != null && !string.IsNullOrEmpty(a.Id));
+
+                string? artistId = match?.Id;
+                string? photoUrl = match?.Photo?.OrderByDescending(p => p.Width).FirstOrDefault()?.Url;
+
+                // Also inspect /artist/<id> links inside search section blocks
+                if ((string.IsNullOrEmpty(artistId) || string.IsNullOrEmpty(photoUrl)) && secResp?.Section?.Blocks != null)
+                {
+                    foreach (var b in secResp.Section.Blocks)
+                    {
+                        if (b?.Links == null) continue;
+                        foreach (var link in b.Links)
+                        {
+                            if (link == null || string.IsNullOrEmpty(link.Url)) continue;
+                            if (!link.Url.Contains("/artist/", StringComparison.OrdinalIgnoreCase)) continue;
+                            if (string.Equals(link.Title?.Trim(), key, StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(artistId))
+                            {
+                                string? extracted = null;
+                                try
+                                {
+                                    var uri = new Uri(link.Url);
+                                    for (int si = 0; si < uri.Segments.Length - 1; si++)
+                                    {
+                                        if (uri.Segments[si].TrimEnd('/').Equals("artist", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            extracted = uri.Segments[si + 1].TrimEnd('/');
+                                            break;
+                                        }
+                                    }
+                                }
+                                catch { }
+                                if (!string.IsNullOrEmpty(extracted) && string.IsNullOrEmpty(artistId))
+                                    artistId = extracted;
+                                var linkImg = link.Image?.OrderByDescending(p => p.Width).FirstOrDefault()?.Url;
+                                if (!string.IsNullOrEmpty(linkImg) && string.IsNullOrEmpty(photoUrl))
+                                    photoUrl = linkImg;
+                            }
+                        }
+                    }
+                }
+
+                // Fallback: extract artist ID from matching track MainArtists / FeaturedArtists
+                if (string.IsNullOrEmpty(artistId))
+                {
+                    var audios = secResp?.Audios ?? res?.Audios;
+                    if (audios != null)
+                    {
+                        foreach (var a in audios)
+                        {
+                            var ma = a?.MainArtists?.FirstOrDefault(x => string.Equals(x?.Name?.Trim(), key, StringComparison.OrdinalIgnoreCase))
+                                ?? a?.FeaturedArtists?.FirstOrDefault(x => string.Equals(x?.Name?.Trim(), key, StringComparison.OrdinalIgnoreCase));
+                            if (!string.IsNullOrEmpty(ma?.Id))
+                            {
+                                artistId = ma.Id;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                var result = (artistId, photoUrl);
+                if (!string.IsNullOrEmpty(artistId) || !string.IsNullOrEmpty(photoUrl))
+                {
+                    _artistResolveCache[key] = result;
+                }
+                return result;
+            }
+            catch
+            {
+                return (null, null);
+            }
+        }
+
+        private async Task EnrichArtistAvatarsAsync(List<ArtistDisplayItem> artistItems)
+        {
+            if (artistItems == null || artistItems.Count == 0) return;
+            using var sem = new System.Threading.SemaphoreSlim(3);
+            var targets = artistItems.Take(25).ToList();
+            var tasks = targets.Select(async item =>
+            {
+                await sem.WaitAsync();
+                try
+                {
+                    var (_, photoUrl) = await ResolveVkArtistAsync(item.Artist);
+                    if (!string.IsNullOrWhiteSpace(photoUrl) && photoUrl != item.ThumbnailUrl)
+                    {
+                        this.DispatcherQueue.TryEnqueue(() => item.ThumbnailUrl = photoUrl);
+                    }
+                }
+                finally
+                {
+                    sem.Release();
+                }
+            });
+            await Task.WhenAll(tasks);
+        }
+
         private async void ArtistCard_Tapped(object sender, TappedRoutedEventArgs e)
         {
             if (sender is not FrameworkElement fe || fe.DataContext is not ArtistDisplayItem artistItem) return;
             string artistName = artistItem.Artist;
             if (string.IsNullOrWhiteSpace(artistName)) return;
 
-            try
+            var (artistId, photoUrl) = await ResolveVkArtistAsync(artistName);
+            if (!string.IsNullOrWhiteSpace(photoUrl) && photoUrl != artistItem.ThumbnailUrl)
             {
-                var res = await VK.vkService.GetAudioSearchAsync(artistName);
-                var match = res?.Artists?.FirstOrDefault(a => string.Equals(a?.Name, artistName, StringComparison.OrdinalIgnoreCase))
-                    ?? res?.Artists?.FirstOrDefault();
-
-                if (!string.IsNullOrEmpty(match?.Id))
-                {
-                    MainView.OpenSection(match.Id, SectionView.SectionType.Artist);
-                    return;
-                }
+                this.DispatcherQueue.TryEnqueue(() => artistItem.ThumbnailUrl = photoUrl);
             }
-            catch { }
+
+            if (!string.IsNullOrEmpty(artistId))
+            {
+                MainView.OpenSection(artistId, SectionView.SectionType.Artist);
+                return;
+            }
 
             MainView.OpenSearchSection(artistName);
         }
@@ -882,14 +1030,28 @@ namespace VK_UI3.Views
         }
     }
 
-    public class ArtistDisplayItem
+    public class ArtistDisplayItem : System.ComponentModel.INotifyPropertyChanged
     {
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
         public int Rank { get; }
         public string RankDisplay { get; }
         public SolidColorBrush RankColorBrush { get; }
 
         public string Artist { get; }
-        public string ThumbnailUrl { get; }
+        private string _thumbnailUrl;
+        public string ThumbnailUrl
+        {
+            get => _thumbnailUrl;
+            set
+            {
+                if (_thumbnailUrl != value)
+                {
+                    _thumbnailUrl = value;
+                    PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(ThumbnailUrl)));
+                }
+            }
+        }
         public long TotalSeconds { get; }
         public int TracksCount { get; }
         public int TotalPlays { get; }
@@ -910,7 +1072,7 @@ namespace VK_UI3.Views
             RankColorBrush = TrackDisplayItem.GetRankBrush(rank);
 
             Artist = summary.Artist;
-            ThumbnailUrl = summary.ThumbnailUrl ?? "";
+            _thumbnailUrl = summary.ThumbnailUrl ?? "";
             TotalSeconds = summary.TotalSeconds;
             TracksCount = summary.TracksCount;
             TotalPlays = summary.TotalPlays;

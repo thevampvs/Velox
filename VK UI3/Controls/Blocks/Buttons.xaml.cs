@@ -59,15 +59,28 @@ namespace VK_UI3.Controls.Blocks
                 }
                 else if (layoutName == "horizontal_buttons")
                 {
-                    // Fallback: обычная кнопка для неизвестных типов
+                    bool isPrimary = gridV.Items.Count == 0;
                     var viewModel = new BlockBTN(action, parentBlock: block);
                     var button = new BlockButtonView()
                     {
-                        Margin = new Thickness(0, 10, 15, 10),
+                        Margin = new Thickness(0, 8, 10, 8),
+                        Padding = new Thickness(18, 0, 18, 0),
                         DataContext = viewModel,
                         blockBTN = viewModel,
-                        Height = 45,
-                        MinWidth = 170
+                        Height = 38,
+                        MinWidth = 0,
+                        Width = double.NaN,
+                        CornerRadius = new CornerRadius(19),
+                        Background = isPrimary
+                            ? new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(245, 255, 255, 255))
+                            : new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(32, 255, 255, 255)),
+                        Foreground = isPrimary
+                            ? new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, 18, 18, 22))
+                            : new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, 255, 255, 255)),
+                        BorderBrush = isPrimary
+                            ? new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(0, 255, 255, 255))
+                            : new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(48, 255, 255, 255)),
+                        BorderThickness = new Thickness(isPrimary ? 0 : 1)
                     };
 
                     if (viewModel != null)

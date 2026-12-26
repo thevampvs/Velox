@@ -12,19 +12,152 @@
     AutomationProperties.Name="Страница микса"
     AutomationProperties.HelpText="Страница бесконечного микса и персональных рекомендаций">
 
-    <Page.Resources>
-        <local:BlockTemplateSelector x:Key="SectionTemplateSelector" />
-    </Page.Resources>
-
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <Grid Margin="16,8,16,30" HorizontalAlignment="Stretch">
             <StackPanel HorizontalAlignment="Stretch" Spacing="16">
                 <blocks:MixControl x:Name="MixControlBlock" HorizontalAlignment="Stretch" Margin="0" />
-                <ItemsControl
-                    x:Name="ListBlocks"
-                    HorizontalAlignment="Stretch"
-                    ItemTemplateSelector="{StaticResource SectionTemplateSelector}"
-                    ItemsSource="{x:Bind Blocks, Mode=OneWay}" />
+
+                <!-- Собрано алгоритмами (объединённый блок «Для вас» и персональных плейлистов) -->
+                <Border
+                    Background="#10FFFFFF"
+                    BorderBrush="#1CFFFFFF"
+                    BorderThickness="1"
+                    CornerRadius="18"
+                    Padding="20,16">
+                    <StackPanel Spacing="14">
+                        <Grid>
+                            <TextBlock
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                FontFamily="{StaticResource VKSansDemiBold}"
+                                FontSize="18"
+                                FontWeight="SemiBold"
+                                Text="Собрано алгоритмами" />
+                            <ProgressRing
+                                x:Name="AlgoLoadingRing"
+                                Width="18"
+                                Height="18"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                IsActive="False"
+                                Visibility="Collapsed" />
+                        </Grid>
+
+                        <ScrollViewer
+                            HorizontalScrollBarVisibility="Auto"
+                            HorizontalScrollMode="Enabled"
+                            VerticalScrollBarVisibility="Disabled"
+                            VerticalScrollMode="Disabled"
+                            Padding="0,0,0,4">
+                            <ItemsControl ItemsSource="{x:Bind AlgorithmicPlaylists, Mode=OneWay}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="14" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="local:AlgorithmicPlaylistCard">
+                                        <Button
+                                            Width="186"
+                                            Height="186"
+                                            Padding="0"
+                                            BorderThickness="0"
+                                            CornerRadius="14"
+                                            Background="Transparent"
+                                            Click="AlgoCard_Click"
+                                            Tag="{x:Bind}">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Grid
+                                                        x:Name="CardRoot"
+                                                        CornerRadius="14"
+                                                        BorderBrush="#22FFFFFF"
+                                                        BorderThickness="1"
+                                                        Background="{TemplateBinding Background}">
+                                                        <VisualStateManager.VisualStateGroups>
+                                                            <VisualStateGroup x:Name="CommonStates">
+                                                                <VisualState x:Name="Normal" />
+                                                                <VisualState x:Name="PointerOver">
+                                                                    <Storyboard>
+                                                                        <DoubleAnimation Storyboard.TargetName="HoverOverlay" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
+                                                                        <DoubleAnimation Storyboard.TargetName="PlayBadge" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
+                                                                    </Storyboard>
+                                                                </VisualState>
+                                                                <VisualState x:Name="Pressed">
+                                                                    <Storyboard>
+                                                                        <DoubleAnimation Storyboard.TargetName="HoverOverlay" Storyboard.TargetProperty="Opacity" To="0.85" Duration="0:0:0.08" />
+                                                                        <DoubleAnimation Storyboard.TargetName="PlayBadge" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.08" />
+                                                                    </Storyboard>
+                                                                </VisualState>
+                                                            </VisualStateGroup>
+                                                        </VisualStateManager.VisualStateGroups>
+                                                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                                                        <Border x:Name="HoverOverlay" Background="#26FFFFFF" Opacity="0" CornerRadius="14" IsHitTestVisible="False" />
+                                                        <Border
+                                                            x:Name="PlayBadge"
+                                                            Width="42"
+                                                            Height="42"
+                                                            Margin="12"
+                                                            CornerRadius="21"
+                                                            HorizontalAlignment="Right"
+                                                            VerticalAlignment="Bottom"
+                                                            Background="#F5FFFFFF"
+                                                            Opacity="0"
+                                                            IsHitTestVisible="False">
+                                                            <FontIcon Glyph="&#xE768;" FontSize="15" Foreground="#121216" Margin="2,0,0,0" />
+                                                        </Border>
+                                                    </Grid>
+                                                </ControlTemplate>
+                                            </Button.Template>
+
+                                            <Grid Width="186" Height="186" CornerRadius="14" Background="{x:Bind FallbackBrush}">
+                                                <Image
+                                                    Source="{x:Bind CoverImage, Mode=OneWay}"
+                                                    Stretch="UniformToFill"
+                                                    Visibility="{x:Bind ImageVisibility, Mode=OneWay}" />
+
+                                                <!-- Dark readability scrim -->
+                                                <Rectangle IsHitTestVisible="False">
+                                                    <Rectangle.Fill>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                            <GradientStop Offset="0" Color="#66000000" />
+                                                            <GradientStop Offset="0.55" Color="#22000000" />
+                                                            <GradientStop Offset="1" Color="#99000000" />
+                                                        </LinearGradientBrush>
+                                                    </Rectangle.Fill>
+                                                </Rectangle>
+
+                                                <StackPanel
+                                                    Padding="14,14"
+                                                    VerticalAlignment="Top"
+                                                    Spacing="4"
+                                                    IsHitTestVisible="False">
+                                                    <TextBlock
+                                                        FontFamily="{StaticResource VKSansBold}"
+                                                        FontSize="19"
+                                                        FontWeight="Bold"
+                                                        Foreground="White"
+                                                        Text="{x:Bind Title}"
+                                                        TextTrimming="CharacterEllipsis"
+                                                        TextWrapping="Wrap"
+                                                        MaxLines="2" />
+                                                    <TextBlock
+                                                        FontFamily="{StaticResource VKSansRegular}"
+                                                        FontSize="12"
+                                                        Foreground="#D8FFFFFF"
+                                                        Text="{x:Bind Subtitle}"
+                                                        TextTrimming="CharacterEllipsis"
+                                                        TextWrapping="Wrap"
+                                                        MaxLines="2" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </Grid>
     </ScrollViewer>

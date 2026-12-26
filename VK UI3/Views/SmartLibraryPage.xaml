@@ -14,9 +14,9 @@
         <Style x:Key="PillTabStyle" TargetType="RadioButton">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-            <Setter Property="Padding" Value="14,7" />
+            <Setter Property="Padding" Value="16,7" />
             <Setter Property="MinWidth" Value="0" />
-            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="CornerRadius" Value="14" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontFamily" Value="{StaticResource VKSansMedium}" />
             <Setter Property="Template">
@@ -78,16 +78,16 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Единая стеклянная шапка в стиле PlayListPage -->
+        <!-- Единая стеклянная шапка в стиле Velox Glass UI -->
         <Border
             Grid.Row="0"
-            Background="{ThemeResource LayerOnAccentAcrylicFillColorDefault}"
-            BorderBrush="#1AFFFFFF"
+            Background="#10FFFFFF"
+            BorderBrush="#1CFFFFFF"
             BorderThickness="1"
-            CornerRadius="12"
-            Padding="18,14">
-            <StackPanel Spacing="12">
-                <Grid ColumnSpacing="12">
+            CornerRadius="16"
+            Padding="18,16">
+            <StackPanel Spacing="14">
+                <Grid ColumnSpacing="14">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -96,10 +96,12 @@
 
                     <Border
                         Grid.Column="0"
-                        Width="44"
-                        Height="44"
-                        CornerRadius="12"
-                        Background="#20FFFFFF">
+                        Width="48"
+                        Height="48"
+                        CornerRadius="14"
+                        Background="#1EFFFFFF"
+                        BorderBrush="#28FFFFFF"
+                        BorderThickness="1">
                         <FontIcon Glyph="&#xE8F1;" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
 
@@ -107,13 +109,13 @@
                         <TextBlock
                             Text="Подборки и кеш"
                             FontFamily="{StaticResource VKSansBold}"
-                            FontSize="22" />
+                            FontSize="24" />
                         <TextBlock
                             x:Name="SubtitleText"
                             Text="Локальные коллекции на основе вашей статистики и кеша"
                             FontFamily="{StaticResource VKSansRegular}"
-                            FontSize="12"
-                            Opacity="0.7" />
+                            FontSize="13"
+                            Opacity="0.68" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
@@ -122,9 +124,10 @@
                             Width="36"
                             Height="36"
                             Padding="0"
-                            CornerRadius="8"
-                            Background="#1EFFFFFF"
-                            BorderThickness="0"
+                            CornerRadius="18"
+                            Background="#18FFFFFF"
+                            BorderBrush="#24FFFFFF"
+                            BorderThickness="1"
                             Click="RefreshBtn_Click"
                             ToolTipService.ToolTip="Обновить список">
                             <FontIcon Glyph="&#xE72C;" FontSize="14" />
@@ -132,17 +135,23 @@
                         <Button
                             x:Name="PlayAllBtn"
                             Height="36"
-                            Padding="14,0"
-                            CornerRadius="8"
-                            Background="#2EFFFFFF"
-                            BorderBrush="#38FFFFFF"
-                            BorderThickness="1"
+                            Padding="18,0"
+                            CornerRadius="18"
+                            Background="#F5FFFFFF"
+                            Foreground="#121216"
+                            BorderThickness="0"
                             Click="PlayAllBtn_Click"
                             Visibility="Collapsed"
                             ToolTipService.ToolTip="Воспроизвести все треки из текущей вкладки">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon Glyph="&#xE768;" FontSize="13" />
-                                <TextBlock Text="Воспроизвести всё" FontFamily="{StaticResource VKSansMedium}" FontSize="13" />
+                            <Button.Resources>
+                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E0FFFFFF" />
+                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#CCFFFFFF" />
+                                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#121216" />
+                                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#121216" />
+                            </Button.Resources>
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <FontIcon Glyph="&#xE768;" FontSize="13" Foreground="#121216" />
+                                <TextBlock Text="Воспроизвести всё" FontFamily="{StaticResource VKSansDemiBold}" FontSize="13" Foreground="#121216" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -151,10 +160,10 @@
                 <!-- Пилюльный переключатель вкладок внутри шапки -->
                 <Border
                     HorizontalAlignment="Stretch"
-                    Background="#14FFFFFF"
-                    BorderBrush="#1AFFFFFF"
+                    Background="#12FFFFFF"
+                    BorderBrush="#1CFFFFFF"
                     BorderThickness="1"
-                    CornerRadius="10"
+                    CornerRadius="16"
                     Padding="4">
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <RadioButton
@@ -217,7 +226,7 @@
                 IsItemClickEnabled="False">
                 <ListView.ItemTemplate>
                     <DataTemplate>
-                        <custom:TrackControl Margin="0,0,0,8" />
+                        <custom:TrackControl Margin="0,0,0,4" />
                     </DataTemplate>
                 </ListView.ItemTemplate>
             </ListView>

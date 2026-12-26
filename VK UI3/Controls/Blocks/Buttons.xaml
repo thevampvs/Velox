@@ -9,5 +9,15 @@
     Margin="16,0,16,-15"
     mc:Ignorable="d">
 
-    <GridView x:Name="gridV" SelectionMode="None" AutomationProperties.Name="Кнопки действий" />
+    <GridView x:Name="gridV" SelectionMode="None" AutomationProperties.Name="Кнопки действий">
+        <GridView.ItemContainerStyle>
+            <Style TargetType="GridViewItem">
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Left" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0" />
+            </Style>
+        </GridView.ItemContainerStyle>
+    </GridView>
 </UserControl>

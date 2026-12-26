@@ -68,13 +68,13 @@
 
 
 
-            <FontFamily x:Key="SegoeFluentIcons">pack://application:,,,/;component/Fonts/#Segoe Fluent Icons</FontFamily>
-            <FontFamily x:Key="VKSansDemiBold">pack://application:,,,/;component/Fonts/VKSansDisplay-DemiBold.ttf#VK Sans Display DemiBold</FontFamily>
-            <FontFamily x:Key="VKSansMedium">pack://application:,,,/;component/Fonts/VKSansDisplay-Medium.ttf#VK Sans Display Medium</FontFamily>
-            <FontFamily x:Key="VKSansBold">pack://application:,,,/;component/Fonts/VKSansDisplay-Bold.ttf#VK Sans Display Bold</FontFamily>
-            <FontFamily x:Key="VKSansRegular">pack://application:,,,/;component/Fonts/VKSansDisplay-Regular.ttf#VK Sans Display Regular</FontFamily>
-            <FontFamily x:Key="ContentControlThemeFontFamily">pack://application:,,,/;component/Fonts/VKSansDisplay-Regular.ttf#VK Sans Display Regular</FontFamily>
-            <FontFamily x:Key="HelveticaBlack">pack://application:,,,/;component/Fonts/HelveticaBlack.ttf#Helvetica Black</FontFamily>
+            <FontFamily x:Key="SegoeFluentIcons">Segoe Fluent Icons</FontFamily>
+            <FontFamily x:Key="VKSansDemiBold">ms-appx:///Fonts/VKSansDisplay-DemiBold.ttf#VK Sans Display DemiBold</FontFamily>
+            <FontFamily x:Key="VKSansMedium">ms-appx:///Fonts/VKSansDisplay-Medium.ttf#VK Sans Display Medium</FontFamily>
+            <FontFamily x:Key="VKSansBold">ms-appx:///Fonts/VKSansDisplay-Bold.ttf#VK Sans Display</FontFamily>
+            <FontFamily x:Key="VKSansRegular">ms-appx:///Fonts/VKSansDisplay-Regular.ttf#VK Sans Display</FontFamily>
+            <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Fonts/VKSansDisplay-Regular.ttf#VK Sans Display</FontFamily>
+            <FontFamily x:Key="HelveticaBlack">ms-appx:///Fonts/HelveticaBlack.ttf#HelveticaNeueCyr</FontFamily>
 
 
             <ItemsPanelTemplate x:Key="GlobalItemsPanelTemplate">

@@ -812,9 +812,9 @@ namespace VK_UI3.Views
                             try
                             {
                                 var exploreCatalog = await VK.vkService.GetAudioCatalogAsync("https://vk.ru/audio?section=explore");
-                                if (exploreCatalog.Catalog?.Sections?.Count > 0)
+                                var sec = PickTargetSection(exploreCatalog?.Catalog, "explore");
+                                if (sec != null)
                                 {
-                                    var sec = exploreCatalog.Catalog.Sections[0];
                                     sec.Title = "Главная";
                                     HomeSectionId = sec.Id;
                                     CachedExploreSection = sec;
@@ -826,9 +826,9 @@ namespace VK_UI3.Views
                                 try
                                 {
                                     var mainCatalog = await VK.vkService.GetAudioCatalogAsync("https://vk.com/audio?section=explore");
-                                    if (mainCatalog.Catalog?.Sections?.Count > 0)
+                                    var sec = PickTargetSection(mainCatalog?.Catalog, "explore");
+                                    if (sec != null)
                                     {
-                                        var sec = mainCatalog.Catalog.Sections[0];
                                         sec.Title = "Главная";
                                         HomeSectionId = sec.Id;
                                         CachedExploreSection = sec;
@@ -839,6 +839,9 @@ namespace VK_UI3.Views
                             }
                         }
                     }
+
+                    // Предзагружаем алгоритмические плейлисты для мгновенного открытия вкладки «Музыка»
+                    _ = MixPage.PreloadAlgorithmicPlaylistsAsync();
 
                     var icons = GetIcons();
 
@@ -929,12 +932,12 @@ namespace VK_UI3.Views
                                 Icon = new FontIcon { Glyph = whatListeningSet.Icon }
                             };
 
-                            // Находим индекс элемента "Для вас" и вставляем после него
+                            // Находим индекс элемента "Музыка друзей" и вставляем после него
                             int insertIndex = -1;
                             for (int i = 0; i < NavWiv.MenuItems.Count; i++)
                             {
                                 if (NavWiv.MenuItems[i] is NavigationViewItem item &&
-                                    item.Content?.ToString().Equals("Для Вас", StringComparison.OrdinalIgnoreCase) == true)
+                                    item.Content?.ToString().Equals("Музыка друзей", StringComparison.OrdinalIgnoreCase) == true)
                                 {
                                     insertIndex = i + 1;
                                     break;
@@ -1059,6 +1062,28 @@ namespace VK_UI3.Views
             }
         }
 
+
+        internal static MusicX.Core.Models.Section? PickTargetSection(MusicX.Core.Models.Catalog? catalog, string urlHint)
+        {
+            if (catalog?.Sections == null || catalog.Sections.Count == 0)
+                return null;
+
+            if (!string.IsNullOrEmpty(catalog.DefaultSection))
+            {
+                var byDefault = catalog.Sections.FirstOrDefault(s =>
+                    string.Equals(s.Id, catalog.DefaultSection, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(s.Title?.Trim(), "Моя музыка", StringComparison.OrdinalIgnoreCase));
+                if (byDefault != null) return byDefault;
+            }
+
+            var byHint = catalog.Sections.FirstOrDefault(s =>
+                !string.Equals(s.Title?.Trim(), "Моя музыка", StringComparison.OrdinalIgnoreCase) &&
+                (!string.IsNullOrEmpty(s.Url) && s.Url.Contains(urlHint, StringComparison.OrdinalIgnoreCase)));
+            if (byHint != null) return byHint;
+
+            return catalog.Sections.FirstOrDefault(s =>
+                !string.Equals(s.Title?.Trim(), "Моя музыка", StringComparison.OrdinalIgnoreCase));
+        }
 
         private NavSettings? CreateNavSettings(MusicX.Core.Models.Section section, List<string> icons)
         {

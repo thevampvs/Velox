@@ -67,14 +67,14 @@ namespace VK_UI3.Controls.Blocks
             {
                 _= settingBTN.ShowButton();
 
-                DownTextBoxAnim.ChangeTextWithAnimation("Музыкальные рекомендации для Вас");
-                upTextBoxAnim.ChangeTextWithAnimation("Слушать VK микс");
+                DownTextBoxAnim.ChangeTextWithAnimation("Музыкальные рекомендации для вас");
+                upTextBoxAnim.ChangeTextWithAnimation("Слушать VK Микс");
             }
             else
             {
                
                _= settingBTN.HideButton();
-               DownTextBoxAnim.ChangeTextWithAnimation("Любимые треки из Вашей коллекции");
+               DownTextBoxAnim.ChangeTextWithAnimation("Любимые треки из вашей коллекции");
                upTextBoxAnim.ChangeTextWithAnimation("Слушать мои треки");
 
             }
@@ -103,15 +103,68 @@ namespace VK_UI3.Controls.Blocks
             UpdatePlayPauseState();
         }
 
+        private Storyboard? _orbStoryboard;
+
         private void AnimateGradientStops()
         {
+            try
+            {
+                _orbStoryboard?.Stop();
+                var sb = new Storyboard { RepeatBehavior = RepeatBehavior.Forever, AutoReverse = true };
 
-          
+                void AddDrift(DependencyObject target, string prop, double to, double seconds)
+                {
+                    var anim = new DoubleAnimation
+                    {
+                        To = to,
+                        Duration = new Duration(TimeSpan.FromSeconds(seconds)),
+                        EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+                    };
+                    Storyboard.SetTarget(anim, target);
+                    Storyboard.SetTargetProperty(anim, prop);
+                    sb.Children.Add(anim);
+                }
+
+                if (Orb1Transform != null)
+                {
+                    AddDrift(Orb1Transform, "TranslateX", 52, 7);
+                    AddDrift(Orb1Transform, "TranslateY", -12, 6);
+                    AddDrift(Orb1Transform, "ScaleX", 1.08, 8);
+                    AddDrift(Orb1Transform, "ScaleY", 1.08, 8);
+                }
+                if (Orb2Transform != null)
+                {
+                    AddDrift(Orb2Transform, "TranslateX", -46, 8);
+                    AddDrift(Orb2Transform, "TranslateY", -11, 6.5);
+                    AddDrift(Orb2Transform, "ScaleX", 0.94, 7.5);
+                    AddDrift(Orb2Transform, "ScaleY", 0.94, 7.5);
+                }
+                if (Orb3Transform != null)
+                {
+                    AddDrift(Orb3Transform, "TranslateX", 48, 7.5);
+                    AddDrift(Orb3Transform, "TranslateY", 12, 9);
+                    AddDrift(Orb3Transform, "ScaleX", 1.07, 6.5);
+                    AddDrift(Orb3Transform, "ScaleY", 1.07, 6.5);
+                }
+                if (Orb4Transform != null)
+                {
+                    AddDrift(Orb4Transform, "TranslateX", -56, 6.5);
+                    AddDrift(Orb4Transform, "TranslateY", -10, 8.5);
+                    AddDrift(Orb4Transform, "ScaleX", 0.95, 7);
+                    AddDrift(Orb4Transform, "ScaleY", 0.95, 7);
+                }
+
+                _orbStoryboard = sb;
+                _orbStoryboard.Begin();
+            }
+            catch { }
         }
 
 
         private void MixControl_Unloaded(object sender, RoutedEventArgs e)
         {
+            try { _orbStoryboard?.Stop(); } catch { }
+            _orbStoryboard = null;
             this.Loading -= MixControl_Loading;
             this.Loaded -= MixControl_Loaded;
             this.Unloaded -= MixControl_Unloaded;
@@ -218,11 +271,15 @@ namespace VK_UI3.Controls.Blocks
                 {
                     playPauseIcon.Glyph = "\uE769"; // Pause
                     playPauseIcon.Margin = new Thickness(0);
+                    if (_orbStoryboard != null) _orbStoryboard.SpeedRatio = 2.0;
+                    if (OrbsLayer != null) OrbsLayer.Opacity = 1.0;
                 }
                 else
                 {
                     playPauseIcon.Glyph = "\uE768"; // Play
                     playPauseIcon.Margin = new Thickness(2.5, 0, 0, 0);
+                    if (_orbStoryboard != null) _orbStoryboard.SpeedRatio = 0.75;
+                    if (OrbsLayer != null) OrbsLayer.Opacity = 0.72;
                 }
             });
         }
