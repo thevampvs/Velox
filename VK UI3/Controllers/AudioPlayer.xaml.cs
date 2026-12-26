@@ -197,6 +197,55 @@ namespace VK_UI3.Controllers
             ApplyDynamicUi();
         }
 
+        private async void AudioDeviceFlyout_Opening(object sender, object e)
+        {
+            if (AudioDeviceFlyout == null) return;
+            AudioDeviceFlyout.Items.Clear();
+
+            string currentId = MediaPlayerService.GetSavedAudioOutputDeviceId();
+
+            var defaultItem = new ToggleMenuFlyoutItem
+            {
+                Text = "По умолчанию (Windows)",
+                IsChecked = string.IsNullOrWhiteSpace(currentId)
+            };
+            defaultItem.Click += async (_, _) =>
+            {
+                await MediaPlayerService.SetAudioOutputDeviceAsync("");
+            };
+            AudioDeviceFlyout.Items.Add(defaultItem);
+            AudioDeviceFlyout.Items.Add(new MenuFlyoutSeparator());
+
+            try
+            {
+                var selector = Windows.Media.Devices.MediaDevice.GetAudioRenderSelector();
+                var devices = await Windows.Devices.Enumeration.DeviceInformation.FindAllAsync(selector);
+                foreach (var dev in devices)
+                {
+                    if (!dev.IsEnabled) continue;
+                    string devId = dev.Id;
+                    var item = new ToggleMenuFlyoutItem
+                    {
+                        Text = dev.Name,
+                        IsChecked = string.Equals(currentId, devId, StringComparison.OrdinalIgnoreCase)
+                    };
+                    item.Click += async (_, _) =>
+                    {
+                        await MediaPlayerService.SetAudioOutputDeviceAsync(devId);
+                    };
+                    AudioDeviceFlyout.Items.Add(item);
+                }
+            }
+            catch (Exception ex)
+            {
+                AudioDeviceFlyout.Items.Add(new MenuFlyoutItem
+                {
+                    Text = $"Ошибка: {ex.Message}",
+                    IsEnabled = false
+                });
+            }
+        }
+
         private void ApplyDynamicUi()
         {
             try

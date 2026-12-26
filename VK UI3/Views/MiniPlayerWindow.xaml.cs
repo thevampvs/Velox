@@ -53,15 +53,21 @@ namespace VK_UI3.Views
         private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
 
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        private static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
         private const uint SWP_NOMOVE = 0x0002;
         private const uint SWP_NOSIZE = 0x0001;
         private const uint SWP_SHOWWINDOW = 0x0040;
 
         private const int WINDOW_WIDTH = 390;
-        private const int WINDOW_HEIGHT = 92;
+        private const int WINDOW_HEIGHT = 104;
 
         private DispatcherTimer _progressTimer;
         private bool _isLiked = false;
+        private bool _isPointerInside = false;
+        private bool _autoFadeEnabled = false;
+        private bool _showLyricsEnabled = true;
+        private long _lastLyricTrackId = 0;
+        private System.Collections.Generic.List<(TimeSpan time, string text)> _syncedLines = new();
 
         private bool _isDragging = false;
         private POINT _dragStartCursor;
@@ -77,6 +83,7 @@ namespace VK_UI3.Views
 
             ConfigureWindow();
             SetupEvents();
+            ApplySettings();
             UpdateTrackInfo();
         }
 
@@ -211,6 +218,54 @@ namespace VK_UI3.Views
             try { this.DispatcherQueue.TryEnqueue(() => { if (!_isClosed) ApplyDynamicAccentStyling(); }); } catch { }
         }
 
+        public void ApplySettings()
+        {
+            if (_isClosed) return;
+            try
+            {
+                bool alwaysOnTop = (SettingsTable.GetSetting("miniPlayerAlwaysOnTop", "1")?.settingValue ?? "1") == "1";
+                bool coverBg = (SettingsTable.GetSetting("miniPlayerCoverBg", "1")?.settingValue ?? "1") == "1";
+                _showLyricsEnabled = (SettingsTable.GetSetting("miniPlayerShowLyrics", "1")?.settingValue ?? "1") == "1";
+                _autoFadeEnabled = (SettingsTable.GetSetting("miniPlayerAutoFade", "0")?.settingValue ?? "0") == "1";
+
+                var presenter = this.AppWindow.Presenter as OverlappedPresenter;
+                if (presenter != null) presenter.IsAlwaysOnTop = alwaysOnTop;
+
+                var hwnd = WindowNative.GetWindowHandle(this);
+                if (hwnd != IntPtr.Zero)
+                {
+                    SetWindowPos(hwnd, alwaysOnTop ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+                }
+
+                if (BgCoverImg != null) BgCoverImg.Visibility = coverBg ? Visibility.Visible : Visibility.Collapsed;
+                if (BgCoverScrim != null) BgCoverScrim.Visibility = coverBg ? Visibility.Visible : Visibility.Collapsed;
+
+                ApplyDynamicAccentStyling();
+
+                if (MiniLyricText != null)
+                {
+                    MiniLyricText.Visibility = _showLyricsEnabled && !string.IsNullOrWhiteSpace(MiniLyricText.Text)
+                        ? Visibility.Visible
+                        : Visibility.Collapsed;
+                }
+
+                RootBorder.Opacity = (_autoFadeEnabled && !_isPointerInside) ? 0.55 : 1.0;
+            }
+            catch { }
+        }
+
+        private void RootBorder_PointerEntered(object sender, PointerRoutedEventArgs e)
+        {
+            _isPointerInside = true;
+            if (_autoFadeEnabled) RootBorder.Opacity = 1.0;
+        }
+
+        private void RootBorder_PointerExited(object sender, PointerRoutedEventArgs e)
+        {
+            _isPointerInside = false;
+            if (_autoFadeEnabled && !_isDragging) RootBorder.Opacity = 0.55;
+        }
+
         private void ApplyDynamicAccentStyling()
         {
             if (_isClosed) return;
@@ -218,6 +273,10 @@ namespace VK_UI3.Views
             {
                 var accent = DynamicAccentService.CurrentAccentColor;
                 TrackProgress.Foreground = new SolidColorBrush(accent);
+                bool coverBg = (SettingsTable.GetSetting("miniPlayerCoverBg", "1")?.settingValue ?? "1") == "1";
+                RootBorder.BorderBrush = new SolidColorBrush(coverBg
+                    ? Windows.UI.Color.FromArgb(90, accent.R, accent.G, accent.B)
+                    : Windows.UI.Color.FromArgb(51, 255, 255, 255));
             }
             catch { }
         }
@@ -263,7 +322,70 @@ namespace VK_UI3.Views
                 {
                     TrackProgress.Maximum = session.NaturalDuration.TotalSeconds;
                     TrackProgress.Value = session.Position.TotalSeconds;
+
+                    if (_showLyricsEnabled && _syncedLines.Count > 0 && MiniLyricText != null)
+                    {
+                        var pos = session.Position;
+                        string line = "";
+                        for (int i = _syncedLines.Count - 1; i >= 0; i--)
+                        {
+                            if (_syncedLines[i].time <= pos)
+                            {
+                                line = _syncedLines[i].text;
+                                break;
+                            }
+                        }
+                        if (MiniLyricText.Text != line)
+                        {
+                            MiniLyricText.Text = line;
+                            MiniLyricText.Visibility = string.IsNullOrWhiteSpace(line) ? Visibility.Collapsed : Visibility.Visible;
+                        }
+                    }
                 }
+            }
+            catch { }
+        }
+
+        private async Task LoadMiniLyricsAsync(ExtendedAudio track)
+        {
+            try
+            {
+                long id = track?.audio?.Id ?? 0;
+                if (id == _lastLyricTrackId) return;
+                _lastLyricTrackId = id;
+                _syncedLines.Clear();
+
+                this.DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (MiniLyricText != null)
+                    {
+                        MiniLyricText.Text = "";
+                        MiniLyricText.Visibility = Visibility.Collapsed;
+                    }
+                });
+
+                if (track?.audio == null || !_showLyricsEnabled) return;
+
+                var result = await LrcLibService.SearchLyricsAsync(track.audio);
+                if (result == null || string.IsNullOrWhiteSpace(result.SyncedLyrics)) return;
+                if (_isClosed || _lastLyricTrackId != id) return;
+
+                var parsed = new System.Collections.Generic.List<(TimeSpan time, string text)>();
+                var regex = new System.Text.RegularExpressions.Regex(@"\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)");
+                foreach (var raw in result.SyncedLyrics.Split('\n'))
+                {
+                    var m = regex.Match(raw.Trim());
+                    if (!m.Success) continue;
+                    int mins = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                    double secs = double.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+                    string txt = m.Groups[3].Value.Trim();
+                    if (!string.IsNullOrEmpty(txt))
+                    {
+                        parsed.Add((TimeSpan.FromSeconds(mins * 60 + secs), txt));
+                    }
+                }
+                parsed.Sort((a, b) => a.time.CompareTo(b.time));
+                _syncedLines = parsed;
             }
             catch { }
         }
@@ -278,6 +400,8 @@ namespace VK_UI3.Views
                     TitleText.Text = "Нет трека";
                     ArtistText.Text = "—";
                     CoverImg.Source = null;
+                    if (BgCoverImg != null) BgCoverImg.Source = null;
+                    if (MiniLyricText != null) { MiniLyricText.Text = ""; MiniLyricText.Visibility = Visibility.Collapsed; }
                     return;
                 }
 
@@ -291,15 +415,19 @@ namespace VK_UI3.Views
 
                 if (!string.IsNullOrEmpty(thumbUrl))
                 {
-                    CoverImg.Source = new BitmapImage(new Uri(thumbUrl));
+                    var bmp = new BitmapImage(new Uri(thumbUrl));
+                    CoverImg.Source = bmp;
+                    if (BgCoverImg != null) BgCoverImg.Source = bmp;
                 }
                 else
                 {
                     CoverImg.Source = null;
+                    if (BgCoverImg != null) BgCoverImg.Source = null;
                 }
 
                 UpdatePlayPauseButton();
                 _ = UpdateLikeStateAsync(track);
+                _ = LoadMiniLyricsAsync(track);
             }
             catch (Exception ex)
             {

@@ -69,6 +69,7 @@ namespace VK_UI3.Views
 
         private void MainView_Loading(FrameworkElement sender, object args)
         {
+            VK.EnsureAuthorized();
             NavWiv.IsPaneOpen = false;
 
             if (!new CheckFFmpeg().IsExist())
@@ -1452,6 +1453,7 @@ namespace VK_UI3.Views
             public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
 
             public long RealIndex { get; init; }
+            public int ManualQueueIndex { get; init; } = -1;
             public VK_UI3.Helpers.ExtendedAudio Track { get; set; }
             public bool IsPlaceholder { get; set; }
             public bool IsCurrent { get; init; }
@@ -1627,6 +1629,12 @@ namespace VK_UI3.Views
                     return;
                 }
 
+                if (item.ManualQueueIndex >= 0)
+                {
+                    _ = VK_UI3.Services.MediaPlayerService.PlayManualQueueItemAsync(item.ManualQueueIndex);
+                    return;
+                }
+
                 if (item.Track != null)
                     VK_UI3.Services.MediaPlayerService.iVKGetAudio?.PlayFromQueueTrack(item.Track);
                 else if (item.RealIndex >= 0)
@@ -1699,6 +1707,34 @@ namespace VK_UI3.Views
                         ? Windows.UI.Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF)
                         : Windows.UI.Color.FromArgb(isPast ? (byte)0x90 : (byte)0xE8, 0xFF, 0xFF, 0xFF))
                 });
+
+                if (isCurrent)
+                {
+                    var manualSnap = VK_UI3.Services.MediaPlayerService.GetManualQueueSnapshot();
+                    for (int m = 0; m < manualSnap.Count; m++)
+                    {
+                        var mExt = manualSnap[m];
+                        var mAudio = mExt?.audio;
+                        if (mAudio == null) continue;
+                        items.Add(new MainQueueItem
+                        {
+                            RealIndex = -1,
+                            ManualQueueIndex = m,
+                            Track = mExt,
+                            IsPlaceholder = false,
+                            IsCurrent = false,
+                            Title = mAudio.Title ?? "Трек",
+                            Artist = mAudio.Artist ?? "",
+                            CoverImage = CreateMainQueueCover(mAudio),
+                            RowOpacity = 1.0,
+                            IndexDisplay = m == 0 ? "Следующий" : $"Очередь #{m + 1}",
+                            RowBackground = new SolidColorBrush(Windows.UI.Color.FromArgb(0x1E, accent.R, accent.G, accent.B)),
+                            HoverRowBackground = new SolidColorBrush(Windows.UI.Color.FromArgb(0x38, accent.R, accent.G, accent.B)),
+                            RowBorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(0x55, accent.R, accent.G, accent.B)),
+                            TitleBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF))
+                        });
+                    }
+                }
             }
 
             _currentMainQueueItems = items;

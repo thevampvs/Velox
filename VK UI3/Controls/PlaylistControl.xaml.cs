@@ -372,7 +372,8 @@ namespace VK_UI3.Controls
             {
                 iVKGetAudio = new PlayListVK(_PlayList, this.DispatcherQueue);
                 iVKGetAudio.shuffle = true;
-                iVKGetAudio.PlayThis();
+                iVKGetAudio.currentTrack = null;
+                VK_UI3.Services.MediaPlayerService.PlayList(iVKGetAudio);
             });
         }
 

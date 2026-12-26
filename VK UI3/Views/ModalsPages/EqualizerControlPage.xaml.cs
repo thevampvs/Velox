@@ -181,6 +181,11 @@ public sealed partial class EqualizerControlPage : UserControl
             EightDAmountSlider.Value = Math.Clamp(edAmt * 100.0, 10, 100);
         Update8DLabels();
 
+        // Loudness Normalization
+        var normEnabled = SettingsTable.GetSetting("Audio_LoudnessNorm_Enabled", "0");
+        if (LoudnessNormEnableSwitch != null)
+            LoudnessNormEnableSwitch.IsOn = normEnabled?.settingValue == "1";
+
         // Crossfade
         var cf = SettingsTable.GetSetting("crossfadeEnabled", "1");
         CrossfadeEnableSwitch.IsOn = cf.settingValue != "0";
@@ -242,6 +247,10 @@ public sealed partial class EqualizerControlPage : UserControl
         SettingsTable.SetSetting("Audio_8D_Enabled", EightDEnableSwitch.IsOn ? "1" : "0");
         SettingsTable.SetSetting("Audio_8D_SpeedHz", EightDSpeedSlider.Value.ToString("0.00", ci));
         SettingsTable.SetSetting("Audio_8D_Amount", (EightDAmountSlider.Value / 100.0).ToString("0.00", ci));
+
+        // Loudness Normalization
+        if (LoudnessNormEnableSwitch != null)
+            SettingsTable.SetSetting("Audio_LoudnessNorm_Enabled", LoudnessNormEnableSwitch.IsOn ? "1" : "0");
 
         // Crossfade
         SettingsTable.SetSetting("crossfadeEnabled", CrossfadeEnableSwitch.IsOn ? "1" : "0");
@@ -600,6 +609,7 @@ public sealed partial class EqualizerControlPage : UserControl
     }
 
     private void EightDEnableSwitch_Toggled(object sender, RoutedEventArgs e) { }
+    private void LoudnessNormEnableSwitch_Toggled(object sender, RoutedEventArgs e) { }
     private void EightDSpeedSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e) => Update8DLabels();
     private void EightDAmountSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e) => Update8DLabels();
 
@@ -700,6 +710,10 @@ public sealed partial class EqualizerControlPage : UserControl
         EightDAmountSlider.Value = 85;
         Update8DLabels();
 
+        // Reset Loudness Normalization
+        if (LoudnessNormEnableSwitch != null)
+            LoudnessNormEnableSwitch.IsOn = false;
+
         // Reset Crossfade
         CrossfadeEnableSwitch.IsOn = true;
         CrossfadeDurationSlider.Value = 2;
@@ -770,6 +784,9 @@ public sealed partial class EqualizerControlPage : UserControl
             eq.EightDEnabled = EightDEnableSwitch.IsOn;
             eq.EightDSpeedHz = (float)EightDSpeedSlider.Value;
             eq.EightDAmount = (float)(EightDAmountSlider.Value / 100.0);
+
+            // Loudness Normalization
+            eq.LoudnessNormEnabled = LoudnessNormEnableSwitch != null && LoudnessNormEnableSwitch.IsOn;
 
             MediaPlayerService.Equalizer = eq;
             MediaPlayerService.ApplyPlaybackRate(1.0);

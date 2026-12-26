@@ -466,6 +466,25 @@
 							</StackPanel>
 						</Border>
 
+						<!-- Выравнивание громкости (Нормализация) -->
+						<Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+						        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+						        BorderThickness="1" CornerRadius="8" Padding="14,10">
+							<Grid ToolTipService.ToolTip="Динамически выравнивает громкость между тихими и громкими треками через фильтр FFmpeg dynaudnorm.">
+								<Grid.ColumnDefinitions>
+									<ColumnDefinition Width="*"/>
+									<ColumnDefinition Width="Auto"/>
+								</Grid.ColumnDefinitions>
+								<StackPanel VerticalAlignment="Center">
+									<TextBlock Text="Выравнивание громкости (Нормализация)" FontWeight="SemiBold" FontSize="14"/>
+									<TextBlock Text="Автоматически подтягивает тихие треки и сглаживает скачки громкости (dynaudnorm)."
+									           FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+								</StackPanel>
+								<ToggleSwitch x:Name="LoudnessNormEnableSwitch" Grid.Column="1" OffContent="Выкл" OnContent="Вкл"
+								              VerticalAlignment="Center" Toggled="LoudnessNormEnableSwitch_Toggled" />
+							</Grid>
+						</Border>
+
 					</StackPanel>
 				</ScrollViewer>
 

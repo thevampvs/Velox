@@ -97,6 +97,26 @@
 
 	<MenuFlyoutSeparator x:Name="SecondSeparator" Visibility="Visible" />
 
+	<MenuFlyoutItem
+		AutomationProperties.Name="Играть следующим"
+		x:Name="PlayNextItem"
+		Click="PlayNextItem_Click"
+		Text="Играть следующим">
+		<MenuFlyoutItem.Icon>
+			<FontIcon Glyph="&#xE893;" />
+		</MenuFlyoutItem.Icon>
+	</MenuFlyoutItem>
+	<MenuFlyoutItem
+		AutomationProperties.Name="Добавить в очередь"
+		x:Name="AddToQueueItem"
+		Click="AddToQueueItem_Click"
+		Text="Добавить в очередь">
+		<MenuFlyoutItem.Icon>
+			<FontIcon Glyph="&#xE8FD;" />
+		</MenuFlyoutItem.Icon>
+	</MenuFlyoutItem>
+
+	<MenuFlyoutSeparator Margin="18,6,18,6" />
 
 	<MenuFlyoutItem
 		AutomationProperties.Name="Редактировать"

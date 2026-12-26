@@ -66,6 +66,7 @@ namespace VK_UI3.DB
     public class ArtistStatSummary
     {
         public string Artist { get; set; } = string.Empty;
+        public string ThumbnailUrl { get; set; } = string.Empty;
         public long TotalSeconds { get; set; }
         public int TracksCount { get; set; }
         public int TotalPlays { get; set; }

@@ -32,6 +32,7 @@ namespace VK_UI3.Views
             this.InitializeComponent();
             this.Loaded += PlayListPage_Loaded;
             this.Unloaded += PlayListPage_Unloaded;
+            this.PreviewKeyDown += PlayListPage_PreviewKeyDown;
             MainText = new AnimationsChangeText(textBlock1, this.DispatcherQueue);
             descriptionText = new AnimationsChangeText(DescriptionText, this.DispatcherQueue);
         }
@@ -44,6 +45,7 @@ namespace VK_UI3.Views
 
             this.Loaded -= PlayListPage_Loaded;
             this.Unloaded -= PlayListPage_Unloaded;
+            this.PreviewKeyDown -= PlayListPage_PreviewKeyDown;
             Upload.UploadTrack.addedTrack -= addedTrack;
             if (scrollViewer != null) scrollViewer.ViewChanged -= ScrollViewer_ViewChanged;
             if (vkGetAudio != null)
@@ -65,11 +67,21 @@ namespace VK_UI3.Views
         public IVKGetAudio vkGetAudio = null;
         protected override void OnNavigatedTo(NavigationEventArgs e)
         {
+            VK.EnsureAuthorized();
 
             vkGetAudio = e.Parameter as IVKGetAudio;
             if (vkGetAudio == null)
             {
-                vkGetAudio = new UserAudio(AccountsDB.activeAccount.id, this.DispatcherQueue);
+                var acc = AccountsDB.activeAccount ?? AccountsDB.GetActiveAccount();
+                if (acc != null)
+                {
+                    vkGetAudio = new UserAudio(acc.id, this.DispatcherQueue);
+                }
+            }
+            if (vkGetAudio == null)
+            {
+                base.OnNavigatedTo(e);
+                return;
             }
             vkGetAudio.onPhotoUpdated.AddHandler(VkGetAudio_onPhotoUpdated);
             vkGetAudio.onListUpdate += (VkGetAudio_onListUpdate);
@@ -429,6 +441,114 @@ namespace VK_UI3.Views
             updateUI();
         }
 
+        private DispatcherTimer _filterDebounceTimer;
+        private readonly System.Collections.ObjectModel.ObservableCollection<ExtendedAudio> _filteredList = new();
+        private bool _isFiltering = false;
+
+        private void PlayListPage_PreviewKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+        {
+            if (e.Key == Windows.System.VirtualKey.F)
+            {
+                var ctrlState = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.Control);
+                if ((ctrlState & Windows.UI.Core.CoreVirtualKeyStates.Down) == Windows.UI.Core.CoreVirtualKeyStates.Down)
+                {
+                    if (PlaylistFilterBox != null)
+                    {
+                        PlaylistFilterBox.Focus(FocusState.Programmatic);
+                        PlaylistFilterBox.SelectAll();
+                        e.Handled = true;
+                    }
+                }
+            }
+        }
+
+        private void PlaylistFilterBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_filterDebounceTimer == null)
+            {
+                _filterDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+                _filterDebounceTimer.Tick += (s, _) =>
+                {
+                    _filterDebounceTimer.Stop();
+                    ApplyPlaylistFilter();
+                };
+            }
+            _filterDebounceTimer.Stop();
+            _filterDebounceTimer.Start();
+        }
+
+        private void PlaylistFilterBox_KeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+        {
+            if (e.Key == Windows.System.VirtualKey.Escape && PlaylistFilterBox != null)
+            {
+                PlaylistFilterBox.Text = string.Empty;
+                e.Handled = true;
+            }
+        }
+
+        private void ClearFilterBtn_Click(object sender, RoutedEventArgs e)
+        {
+            if (PlaylistFilterBox != null)
+                PlaylistFilterBox.Text = string.Empty;
+        }
+
+        private void ApplyPlaylistFilter()
+        {
+            if (vkGetAudio == null || TrackListView == null || PlaylistFilterBox == null) return;
+
+            bool hadFocus = PlaylistFilterBox.FocusState != FocusState.Unfocused;
+            int caret = PlaylistFilterBox.SelectionStart;
+
+            string query = PlaylistFilterBox.Text?.Trim() ?? string.Empty;
+            if (string.IsNullOrEmpty(query))
+            {
+                if (_isFiltering)
+                {
+                    _isFiltering = false;
+                    TrackListView.ItemsSource = vkGetAudio.listAudio;
+                }
+                if (ClearFilterBtn != null) ClearFilterBtn.Visibility = Visibility.Collapsed;
+                if (FilterCountText != null) FilterCountText.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                var matches = vkGetAudio.listAudio
+                    .Where(t =>
+                        (t?.audio?.Title != null && t.audio.Title.Contains(query, StringComparison.OrdinalIgnoreCase)) ||
+                        (t?.audio?.Artist != null && t.audio.Artist.Contains(query, StringComparison.OrdinalIgnoreCase)))
+                    .ToList();
+
+                _filteredList.Clear();
+                foreach (var m in matches) _filteredList.Add(m);
+
+                if (!_isFiltering)
+                {
+                    _isFiltering = true;
+                    TrackListView.ItemsSource = _filteredList;
+                }
+
+                if (ClearFilterBtn != null) ClearFilterBtn.Visibility = Visibility.Visible;
+                if (FilterCountText != null)
+                {
+                    FilterCountText.Text = $"{matches.Count}";
+                    FilterCountText.Visibility = Visibility.Visible;
+                }
+            }
+
+            if (hadFocus)
+            {
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    try
+                    {
+                        PlaylistFilterBox.Focus(FocusState.Programmatic);
+                        PlaylistFilterBox.SelectionStart = Math.Min(caret, PlaylistFilterBox.Text?.Length ?? 0);
+                    }
+                    catch { }
+                });
+            }
+        }
+
         private void VkGetAudio_onListUpdate(object sender, EventArgs e)
         {
             this.DispatcherQueue.TryEnqueue(() => {
@@ -438,6 +558,11 @@ namespace VK_UI3.Views
                 else
                 {
                     checkBottom();
+                }
+
+                if (PlaylistFilterBox != null && !string.IsNullOrWhiteSpace(PlaylistFilterBox.Text))
+                {
+                    ApplyPlaylistFilter();
                 }
             });
         }
@@ -698,8 +823,7 @@ namespace VK_UI3.Views
         {
             if (vkGetAudio == null) return;
             DB.SettingsTable.SetSetting("playNext", "Shuffle");
-            vkGetAudio.setShuffle();
-            vkGetAudio.currentTrack = 0;
+            vkGetAudio.StartFreshShuffle();
             VK_UI3.Services.MediaPlayerService.PlayList(vkGetAudio);
         }
 

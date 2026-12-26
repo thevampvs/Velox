@@ -503,6 +503,10 @@ public sealed partial class EqualizerControl : UserControl
         if (float.TryParse(SettingsTable.GetSetting("Audio_8D_Amount", "0.85")?.settingValue, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float edAmt))
             eq.EightDAmount = edAmt;
 
+        // Loudness Normalization
+        var normEnabled = SettingsTable.GetSetting("Audio_LoudnessNorm_Enabled", "0");
+        eq.LoudnessNormEnabled = normEnabled?.settingValue == "1";
+
         return eq;
     }
 }

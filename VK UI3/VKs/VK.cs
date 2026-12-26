@@ -17,6 +17,26 @@ namespace VK_UI3.VKs
     internal class VK
     {
         public static readonly IVkApi api = App._host.Services.GetRequiredService<IVkApi>();
+        private static readonly object _authSync = new();
+
+        public static void EnsureAuthorized()
+        {
+            try
+            {
+                if (api == null || api.IsAuthorized) return;
+                lock (_authSync)
+                {
+                    if (api.IsAuthorized) return;
+                    var account = AccountsDB.activeAccount ?? AccountsDB.GetActiveAccount();
+                    if (account == null || string.IsNullOrWhiteSpace(account.Token)) return;
+                    api.Authorize(new VkNet.Model.ApiAuthParams { AccessToken = account.Token });
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[VK.EnsureAuthorized] Error: {ex.Message}");
+            }
+        }
 
         public readonly IVkApiAuthAsync _vkApi = App._host.Services.GetRequiredService<IVkApiAuthAsync>();
         public static readonly VkService vkService = App._host.Services.GetRequiredService<VkService>();

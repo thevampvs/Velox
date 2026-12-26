@@ -89,6 +89,9 @@ public class AudioEqualizer
     public float EightDSpeedHz { get; set; } = 0.15f;
     public float EightDAmount { get; set; } = 0.85f;
 
+    // Выравнивание громкости (Loudness Normalization)
+    public bool LoudnessNormEnabled { get; set; } = false;
+
     public AudioEqualizer()
     {
         InitializeDefaultBands();
@@ -283,6 +286,12 @@ public class AudioEqualizer
             double hz = Math.Clamp((double)EightDSpeedHz, 0.05, 0.60);
             double amount = Math.Clamp((double)EightDAmount, 0.10, 1.0);
             activeFilters.Add($"apulsator=mode=sine:hz={hz.ToString("0.###", ci)}:amount={amount.ToString("0.##", ci)}");
+        }
+
+        // 4.8. Выравнивание громкости (Loudness Normalization)
+        if (LoudnessNormEnabled)
+        {
+            activeFilters.Add("dynaudnorm=f=150:g=15:p=0.92:m=10.0:s=5.0");
         }
 
         // 5. Лимитер (в конце цепи для защиты от перегрузки)

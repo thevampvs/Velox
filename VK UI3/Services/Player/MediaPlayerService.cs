@@ -53,6 +53,136 @@ namespace VK_UI3.Services
         public static event EventHandler AudioPlayedChangeEvent;
         public static event EventHandler<VolumeChangedEventArgs> VolumeChanged;
         public static event EventHandler<TimeSpan> PositionChanged;
+        public static event EventHandler ManualQueueChanged;
+
+        // ===== Ручная очередь («Играть следующим» / «Добавить в очередь») =====
+        private static readonly object _manualQueueLock = new();
+        private static readonly List<ExtendedAudio> _manualQueue = new();
+
+        public static void EnqueuePlayNext(ExtendedAudio track)
+        {
+            if (track == null) return;
+            lock (_manualQueueLock)
+            {
+                _manualQueue.Insert(0, track);
+            }
+            ManualQueueChanged?.Invoke(null, EventArgs.Empty);
+        }
+
+        public static void EnqueueAddToQueue(ExtendedAudio track)
+        {
+            if (track == null) return;
+            lock (_manualQueueLock)
+            {
+                _manualQueue.Add(track);
+            }
+            ManualQueueChanged?.Invoke(null, EventArgs.Empty);
+        }
+
+        public static List<ExtendedAudio> GetManualQueueSnapshot()
+        {
+            lock (_manualQueueLock)
+            {
+                return new List<ExtendedAudio>(_manualQueue);
+            }
+        }
+
+        public static ExtendedAudio? PeekManualQueue()
+        {
+            lock (_manualQueueLock)
+            {
+                return _manualQueue.Count > 0 ? _manualQueue[0] : null;
+            }
+        }
+
+        public static void RemoveFromManualQueue(int index)
+        {
+            bool changed = false;
+            lock (_manualQueueLock)
+            {
+                if (index >= 0 && index < _manualQueue.Count)
+                {
+                    _manualQueue.RemoveAt(index);
+                    changed = true;
+                }
+            }
+            if (changed) ManualQueueChanged?.Invoke(null, EventArgs.Empty);
+        }
+
+        public static void ClearManualQueue()
+        {
+            bool changed = false;
+            lock (_manualQueueLock)
+            {
+                if (_manualQueue.Count > 0)
+                {
+                    _manualQueue.Clear();
+                    changed = true;
+                }
+            }
+            if (changed) ManualQueueChanged?.Invoke(null, EventArgs.Empty);
+        }
+
+        public static async Task PlayManualQueueItemAsync(int index)
+        {
+            ExtendedAudio? item = null;
+            lock (_manualQueueLock)
+            {
+                if (index >= 0 && index < _manualQueue.Count)
+                {
+                    item = _manualQueue[index];
+                    _manualQueue.RemoveAt(index);
+                }
+            }
+            ManualQueueChanged?.Invoke(null, EventArgs.Empty);
+            if (item == null) return;
+
+            bool loaded = await LoadAndPlayTrack(item, null, autoPlay: true);
+            if (loaded)
+            {
+                Interlocked.Exchange(ref _consecutiveMediaFailedCount, 0);
+                SendPlaybackStatistics(item);
+                SendVKStartEvent(item);
+                SetVKStatus(item);
+            }
+        }
+
+        public static string GetSavedAudioOutputDeviceId()
+        {
+            return SettingsTable.GetSetting("audioOutputDeviceId")?.settingValue ?? "";
+        }
+
+        public static async Task SetAudioOutputDeviceAsync(string? deviceId)
+        {
+            try
+            {
+                if (_mediaPlayer != null)
+                {
+                    if (string.IsNullOrWhiteSpace(deviceId))
+                    {
+                        _mediaPlayer.AudioDevice = null;
+                    }
+                    else
+                    {
+                        var dev = await Windows.Devices.Enumeration.DeviceInformation.CreateFromIdAsync(deviceId);
+                        if (dev != null)
+                        {
+                            _mediaPlayer.AudioDevice = dev;
+                        }
+                    }
+                }
+                SettingsTable.SetSetting("audioOutputDeviceId", deviceId ?? "");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[AudioDevice] Failed to switch device: {ex.Message}");
+                try
+                {
+                    if (_mediaPlayer != null) _mediaPlayer.AudioDevice = null;
+                }
+                catch { }
+            }
+        }
 
         #endregion
 
@@ -217,6 +347,16 @@ namespace VK_UI3.Services
                 try
                 {
                     _equalizer = VK_UI3.Views.ModalsPages.EqualizerControl.LoadSavedEqualizer();
+                }
+                catch { }
+
+                try
+                {
+                    var savedDeviceId = GetSavedAudioOutputDeviceId();
+                    if (!string.IsNullOrWhiteSpace(savedDeviceId))
+                    {
+                        _ = SetAudioOutputDeviceAsync(savedDeviceId);
+                    }
                 }
                 catch { }
 
@@ -642,6 +782,9 @@ namespace VK_UI3.Services
                         if (await TryPlayNextFromSharedQueueAsync())
                             return;
 
+                        if (await TryPlayNextFromManualQueueAsync())
+                            return;
+
                         iVKGetAudio?.setNextTrackForPlay();
                         await PlayTrack();
                     }
@@ -657,6 +800,32 @@ namespace VK_UI3.Services
             }
         }
 
+
+        private static async Task<bool> TryPlayNextFromManualQueueAsync()
+        {
+            ExtendedAudio? next = null;
+            lock (_manualQueueLock)
+            {
+                if (_manualQueue.Count == 0)
+                    return false;
+                next = _manualQueue[0];
+                _manualQueue.RemoveAt(0);
+            }
+
+            ManualQueueChanged?.Invoke(null, EventArgs.Empty);
+            if (next == null || ShouldSkipTrack(next))
+                return false;
+
+            bool loaded = await LoadAndPlayTrack(next, null, autoPlay: true);
+            if (loaded)
+            {
+                Interlocked.Exchange(ref _consecutiveMediaFailedCount, 0);
+                SendPlaybackStatistics(next);
+                SendVKStartEvent(next);
+                SetVKStatus(next);
+            }
+            return loaded;
+        }
 
         private static async Task<bool> TryPlayNextFromSharedQueueAsync()
         {
@@ -1138,6 +1307,7 @@ namespace VK_UI3.Services
 
         private static async Task EnsureTrackListLoaded()
         {
+            VK.EnsureAuthorized();
             if (iVKGetAudio.listAudio.Count == 0)
             {
                 var tcs = new TaskCompletionSource<bool>();

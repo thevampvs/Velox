@@ -24,6 +24,10 @@ namespace VK_UI3.Views
         private bool _isLoading = false;
         private TrackDisplayItem? _topTrackItem;
         private List<TrackDisplayItem> _currentTrackItems = new();
+        private List<ArtistDisplayItem> _currentArtistItems = new();
+        private long _lastTotalSeconds = 0;
+        private int _lastTotalTracks = 0;
+        private int _lastTotalArtists = 0;
         private readonly Dictionary<string, Audio> _resolvedAudioCache = new();
 
         public StatisticsPage()
@@ -76,7 +80,397 @@ namespace VK_UI3.Views
             }
         }
 
-        private void RefreshButton_Click(object sender, RoutedEventArgs e)
+        private static readonly System.Net.Http.HttpClient _coverHttp = new() { Timeout = TimeSpan.FromSeconds(3) };
+
+        private static async Task<Microsoft.UI.Xaml.Media.Imaging.BitmapImage?> LoadBitmapForExportAsync(string? url)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return null;
+            try
+            {
+                byte[] bytes = await _coverHttp.GetByteArrayAsync(url);
+                if (bytes == null || bytes.Length == 0) return null;
+                var ms = new Windows.Storage.Streams.InMemoryRandomAccessStream();
+                using (var writer = new Windows.Storage.Streams.DataWriter(ms.GetOutputStreamAt(0)))
+                {
+                    writer.WriteBytes(bytes);
+                    await writer.StoreAsync();
+                    await writer.FlushAsync();
+                }
+                ms.Seek(0);
+                var bmp = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage();
+                await bmp.SetSourceAsync(ms);
+                return bmp;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private async void ExportWrappedButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (ExportWrappedButton == null || WrappedRenderHost == null) return;
+            ExportWrappedButton.IsEnabled = false;
+
+            try
+            {
+                var accent = DynamicAccentService.CurrentAccentColor;
+                string periodLabel = _currentPeriod switch
+                {
+                    StatsPeriod.Month => "ЗА МЕСЯЦ",
+                    StatsPeriod.Week => "ЗА НЕДЕЛЮ",
+                    StatsPeriod.Today => "СЕГОДНЯ",
+                    _ => "ЗА ВСЁ ВРЕМЯ"
+                };
+
+                var top5 = _currentTrackItems.Take(5).ToList();
+                var top3Artists = _currentArtistItems.Take(3).ToList();
+
+                // Предзагружаем все обложки параллельно, чтобы они гарантированно попали в PNG
+                var trackCoverTasks = top5.Select(t => LoadBitmapForExportAsync(t.ThumbnailUrl)).ToArray();
+                var artistCoverTasks = top3Artists.Select(a => LoadBitmapForExportAsync(a.ThumbnailUrl)).ToArray();
+                await Task.WhenAll(trackCoverTasks.Concat(artistCoverTasks));
+
+                var bgBrush = new LinearGradientBrush
+                {
+                    StartPoint = new Windows.Foundation.Point(0, 0),
+                    EndPoint = new Windows.Foundation.Point(1, 1)
+                };
+                bgBrush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, (byte)(accent.R * 0.28 + 10), (byte)(accent.G * 0.28 + 10), (byte)(accent.B * 0.28 + 18)), Offset = 0.0 });
+                bgBrush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, 11, 11, 16), Offset = 0.52 });
+                bgBrush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, (byte)(accent.R * 0.22 + 8), (byte)(accent.G * 0.22 + 8), (byte)(accent.B * 0.22 + 16)), Offset = 1.0 });
+
+                var layer = new Grid();
+
+                // Декоративные неоновые орбы на фоне
+                var orb1 = new Microsoft.UI.Xaml.Shapes.Ellipse
+                {
+                    Width = 380,
+                    Height = 380,
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    VerticalAlignment = VerticalAlignment.Top,
+                    Margin = new Thickness(0, -110, -110, 0),
+                    Opacity = 0.35
+                };
+                var orb1Brush = new RadialGradientBrush();
+                orb1Brush.GradientStops.Add(new GradientStop { Color = accent, Offset = 0 });
+                orb1Brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, accent.R, accent.G, accent.B), Offset = 1 });
+                orb1.Fill = orb1Brush;
+                layer.Children.Add(orb1);
+
+                var orb2 = new Microsoft.UI.Xaml.Shapes.Ellipse
+                {
+                    Width = 340,
+                    Height = 340,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Bottom,
+                    Margin = new Thickness(-120, 0, 0, -90),
+                    Opacity = 0.28
+                };
+                var orb2Brush = new RadialGradientBrush();
+                orb2Brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, (byte)Math.Min(255, accent.B + 40), (byte)Math.Min(255, accent.R / 2 + 40), accent.G), Offset = 0 });
+                orb2Brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, 0, 0, 0), Offset = 1 });
+                orb2.Fill = orb2Brush;
+                layer.Children.Add(orb2);
+
+                var root = new StackPanel { Spacing = 18, Margin = new Thickness(38, 34, 38, 28) };
+
+                // Header
+                var headerGrid = new Grid();
+                headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                var titleStack = new StackPanel { Spacing = 2 };
+                titleStack.Children.Add(new TextBlock
+                {
+                    Text = "VELOX WRAPPED",
+                    FontSize = 34,
+                    FontWeight = Microsoft.UI.Text.FontWeights.Bold,
+                    Foreground = new SolidColorBrush(Colors.White)
+                });
+                titleStack.Children.Add(new TextBlock
+                {
+                    Text = $"{periodLabel} • {DateTime.Now:dd.MM.yyyy}",
+                    FontSize = 12,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(220, accent.R, accent.G, accent.B))
+                });
+                headerGrid.Children.Add(titleStack);
+
+                var badge = new Border
+                {
+                    Background = new SolidColorBrush(Windows.UI.Color.FromArgb(45, accent.R, accent.G, accent.B)),
+                    BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(110, accent.R, accent.G, accent.B)),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(12),
+                    Padding = new Thickness(12, 6, 12, 6),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = new TextBlock { Text = $"{DateTime.Now.Year}", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = new SolidColorBrush(Colors.White) }
+                };
+                Grid.SetColumn(badge, 1);
+                headerGrid.Children.Add(badge);
+                root.Children.Add(headerGrid);
+
+                // Stats row
+                var statsGrid = new Grid { ColumnSpacing = 12 };
+                statsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                statsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                statsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+                void AddStat(int col, string label, string value)
+                {
+                    var b = new Border
+                    {
+                        Background = new SolidColorBrush(Windows.UI.Color.FromArgb(28, 255, 255, 255)),
+                        BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(40, 255, 255, 255)),
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(14),
+                        Padding = new Thickness(14, 12, 14, 12)
+                    };
+                    var sp = new StackPanel { Spacing = 2 };
+                    sp.Children.Add(new TextBlock { Text = label.ToUpperInvariant(), FontSize = 10, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(165, 255, 255, 255)) });
+                    sp.Children.Add(new TextBlock { Text = value, FontSize = 20, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = new SolidColorBrush(Colors.White), TextTrimming = TextTrimming.CharacterEllipsis });
+                    b.Child = sp;
+                    Grid.SetColumn(b, col);
+                    statsGrid.Children.Add(b);
+                }
+
+                AddStat(0, "Время", ListeningStatsTimeFormatter.FormatSeconds(_lastTotalSeconds));
+                AddStat(1, "Треков", _lastTotalTracks.ToString("N0"));
+                AddStat(2, "Артистов", _lastTotalArtists.ToString("N0"));
+                root.Children.Add(statsGrid);
+
+                // #1 Hit with cover
+                if (_topTrackItem != null)
+                {
+                    var hitBorder = new Border
+                    {
+                        Background = new SolidColorBrush(Windows.UI.Color.FromArgb(48, accent.R, accent.G, accent.B)),
+                        BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(125, accent.R, accent.G, accent.B)),
+                        BorderThickness = new Thickness(1.5),
+                        CornerRadius = new CornerRadius(18),
+                        Padding = new Thickness(16)
+                    };
+                    var hitGrid = new Grid { ColumnSpacing = 16 };
+                    hitGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
+                    hitGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+                    var hitCover = new Border
+                    {
+                        Width = 96,
+                        Height = 96,
+                        CornerRadius = new CornerRadius(14),
+                        Background = new SolidColorBrush(Windows.UI.Color.FromArgb(40, 0, 0, 0)),
+                        Child = trackCoverTasks.Length > 0 && trackCoverTasks[0].Result != null
+                            ? new Image { Source = trackCoverTasks[0].Result, Stretch = Stretch.UniformToFill }
+                            : new FontIcon { Glyph = "\uEC4F", FontSize = 36, Foreground = new SolidColorBrush(Colors.White), Opacity = 0.6 }
+                    };
+                    Grid.SetColumn(hitCover, 0);
+                    hitGrid.Children.Add(hitCover);
+
+                    var hitStack = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+                    hitStack.Children.Add(new TextBlock { Text = "ХИТ №1", FontSize = 11, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = new SolidColorBrush(accent) });
+                    hitStack.Children.Add(new TextBlock { Text = _topTrackItem.Title, FontSize = 22, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = new SolidColorBrush(Colors.White), TextWrapping = TextWrapping.Wrap, MaxLines = 2 });
+                    hitStack.Children.Add(new TextBlock { Text = $"{_topTrackItem.Artist} • {_topTrackItem.FormattedTime}", FontSize = 13, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(210, 255, 255, 255)), TextTrimming = TextTrimming.CharacterEllipsis });
+                    Grid.SetColumn(hitStack, 1);
+                    hitGrid.Children.Add(hitStack);
+
+                    hitBorder.Child = hitGrid;
+                    root.Children.Add(hitBorder);
+                }
+
+                // Top 5 tracks with covers
+                var topStack = new StackPanel { Spacing = 8 };
+                topStack.Children.Add(new TextBlock
+                {
+                    Text = "ТОП-5 ТРЕКОВ",
+                    FontSize = 12,
+                    FontWeight = Microsoft.UI.Text.FontWeights.Bold,
+                    Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(180, 255, 255, 255))
+                });
+
+                for (int i = 0; i < top5.Count; i++)
+                {
+                    var t = top5[i];
+                    var row = new Border
+                    {
+                        Background = new SolidColorBrush(Windows.UI.Color.FromArgb(22, 255, 255, 255)),
+                        BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(24, 255, 255, 255)),
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(12),
+                        Padding = new Thickness(12, 8, 14, 8)
+                    };
+                    var rg = new Grid { ColumnSpacing = 12 };
+                    rg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+                    rg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(42) });
+                    rg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    rg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                    var rank = new TextBlock { Text = t.RankDisplay, FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = new SolidColorBrush(accent), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+                    Grid.SetColumn(rank, 0);
+                    rg.Children.Add(rank);
+
+                    var cover = new Border
+                    {
+                        Width = 42,
+                        Height = 42,
+                        CornerRadius = new CornerRadius(8),
+                        Background = new SolidColorBrush(Windows.UI.Color.FromArgb(35, 255, 255, 255)),
+                        Child = trackCoverTasks[i].Result != null
+                            ? new Image { Source = trackCoverTasks[i].Result, Stretch = Stretch.UniformToFill }
+                            : new FontIcon { Glyph = "\uEC4F", FontSize = 18, Foreground = new SolidColorBrush(Colors.White), Opacity = 0.5 }
+                    };
+                    Grid.SetColumn(cover, 1);
+                    rg.Children.Add(cover);
+
+                    var info = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
+                    info.Children.Add(new TextBlock { Text = t.Title, FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White), TextTrimming = TextTrimming.CharacterEllipsis });
+                    info.Children.Add(new TextBlock { Text = t.Artist, FontSize = 11, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(165, 255, 255, 255)), TextTrimming = TextTrimming.CharacterEllipsis });
+                    Grid.SetColumn(info, 2);
+                    rg.Children.Add(info);
+
+                    var time = new TextBlock { Text = t.FormattedTime, FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(205, 255, 255, 255)), VerticalAlignment = VerticalAlignment.Center };
+                    Grid.SetColumn(time, 3);
+                    rg.Children.Add(time);
+
+                    row.Child = rg;
+                    topStack.Children.Add(row);
+                }
+                root.Children.Add(topStack);
+
+                // Top 3 Artists with circular covers
+                if (top3Artists.Count > 0)
+                {
+                    var artSection = new StackPanel { Spacing = 8 };
+                    artSection.Children.Add(new TextBlock
+                    {
+                        Text = "ТОП-3 АРТИСТОВ",
+                        FontSize = 12,
+                        FontWeight = Microsoft.UI.Text.FontWeights.Bold,
+                        Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(180, 255, 255, 255))
+                    });
+
+                    var artGrid = new Grid { ColumnSpacing = 12 };
+                    for (int c = 0; c < top3Artists.Count; c++)
+                        artGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+                    for (int i = 0; i < top3Artists.Count; i++)
+                    {
+                        var a = top3Artists[i];
+                        var aCard = new Border
+                        {
+                            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(24, 255, 255, 255)),
+                            BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(36, 255, 255, 255)),
+                            BorderThickness = new Thickness(1),
+                            CornerRadius = new CornerRadius(14),
+                            Padding = new Thickness(10, 12, 10, 12)
+                        };
+                        var asp = new StackPanel { Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center };
+                        var av = new Border
+                        {
+                            Width = 48,
+                            Height = 48,
+                            CornerRadius = new CornerRadius(24),
+                            HorizontalAlignment = HorizontalAlignment.Center,
+                            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(40, accent.R, accent.G, accent.B)),
+                            Child = artistCoverTasks[i].Result != null
+                                ? new Image { Source = artistCoverTasks[i].Result, Stretch = Stretch.UniformToFill }
+                                : new FontIcon { Glyph = "\uE77B", FontSize = 20, Foreground = new SolidColorBrush(Colors.White), Opacity = 0.7 }
+                        };
+                        asp.Children.Add(av);
+                        asp.Children.Add(new TextBlock { Text = a.Artist, FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(Colors.White), HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+                        asp.Children.Add(new TextBlock { Text = a.FormattedTime, FontSize = 11, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(170, 255, 255, 255)), HorizontalAlignment = HorizontalAlignment.Center });
+                        aCard.Child = asp;
+                        Grid.SetColumn(aCard, i);
+                        artGrid.Children.Add(aCard);
+                    }
+                    artSection.Children.Add(artGrid);
+                    root.Children.Add(artSection);
+                }
+
+                // Footer — строго Velox
+                root.Children.Add(new TextBlock
+                {
+                    Text = "Velox",
+                    FontSize = 14,
+                    FontWeight = Microsoft.UI.Text.FontWeights.Bold,
+                    Opacity = 0.65,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Foreground = new SolidColorBrush(Colors.White),
+                    Margin = new Thickness(0, 6, 0, 0)
+                });
+
+                layer.Children.Add(root);
+
+                var card = new Border
+                {
+                    Width = 720,
+                    Height = 960,
+                    Background = bgBrush,
+                    BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(95, accent.R, accent.G, accent.B)),
+                    BorderThickness = new Thickness(2),
+                    CornerRadius = new CornerRadius(28),
+                    Child = layer
+                };
+
+                WrappedRenderHost.Width = 720;
+                WrappedRenderHost.Height = 960;
+                WrappedRenderHost.Children.Clear();
+                WrappedRenderHost.Children.Add(card);
+                WrappedRenderHost.UpdateLayout();
+                await Task.Delay(120);
+
+                var rtb = new Microsoft.UI.Xaml.Media.Imaging.RenderTargetBitmap();
+                await rtb.RenderAsync(card);
+                var pixelBuffer = await rtb.GetPixelsAsync();
+
+                var picker = new Windows.Storage.Pickers.FileSavePicker
+                {
+                    SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.PicturesLibrary,
+                    SuggestedFileName = $"Velox-Wrapped-{DateTime.Now:yyyy-MM-dd}"
+                };
+                picker.FileTypeChoices.Add("PNG изображение", new List<string> { ".png" });
+
+                var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(MainWindow.mainWindow);
+                WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
+
+                var file = await picker.PickSaveFileAsync();
+                if (file != null)
+                {
+                    using var stream = await file.OpenAsync(Windows.Storage.FileAccessMode.ReadWrite);
+                    var encoder = await Windows.Graphics.Imaging.BitmapEncoder.CreateAsync(Windows.Graphics.Imaging.BitmapEncoder.PngEncoderId, stream);
+                    byte[] pixels = new byte[pixelBuffer.Length];
+                    using (var reader = Windows.Storage.Streams.DataReader.FromBuffer(pixelBuffer))
+                    {
+                        reader.ReadBytes(pixels);
+                    }
+                    encoder.SetPixelData(
+                        Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8,
+                        Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied,
+                        (uint)rtb.PixelWidth,
+                        (uint)rtb.PixelHeight,
+                        96,
+                        96,
+                        pixels);
+                    await encoder.FlushAsync();
+
+                    if (ExportWrappedText != null) ExportWrappedText.Text = "Сохранено!";
+                    await Task.Delay(2000);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[StatisticsPage] ExportWrapped error: {ex.Message}");
+            }
+            finally
+            {
+                WrappedRenderHost.Children.Clear();
+                if (ExportWrappedText != null) ExportWrappedText.Text = "Карточка";
+                ExportWrappedButton.IsEnabled = true;
+            }
+        }
+
+        private async void RefreshButton_Click(object sender, RoutedEventArgs e)
         {
             // Сохраняем не сброшенные секунды и обновляем
             ListeningStatsService.FlushPendingStats();
@@ -114,6 +508,10 @@ namespace VK_UI3.Views
                             var trackItems = topTracks.Select((t, index) => new TrackDisplayItem(t, index + 1)).ToList();
                             var artistItems = topArtists.Select((a, index) => new ArtistDisplayItem(a, index + 1)).ToList();
 
+                            _lastTotalSeconds = totalSeconds;
+                            _lastTotalTracks = totalTracks;
+                            _lastTotalArtists = totalArtists;
+
                             // Обновляем сводные карточки
                             TotalTimeTextBlock.Text = ListeningStatsTimeFormatter.FormatSeconds(totalSeconds);
                             TotalTracksTextBlock.Text = totalTracks.ToString("N0");
@@ -134,6 +532,7 @@ namespace VK_UI3.Views
                             }
 
                             _currentTrackItems = trackItems;
+                            _currentArtistItems = artistItems;
 
                             // Обновляем списки
                             TracksListView.ItemsSource = trackItems;
@@ -457,6 +856,7 @@ namespace VK_UI3.Views
         public SolidColorBrush RankColorBrush { get; }
 
         public string Artist { get; }
+        public string ThumbnailUrl { get; }
         public long TotalSeconds { get; }
         public int TracksCount { get; }
         public int TotalPlays { get; }
@@ -477,6 +877,7 @@ namespace VK_UI3.Views
             RankColorBrush = TrackDisplayItem.GetRankBrush(rank);
 
             Artist = summary.Artist;
+            ThumbnailUrl = summary.ThumbnailUrl ?? "";
             TotalSeconds = summary.TotalSeconds;
             TracksCount = summary.TracksCount;
             TotalPlays = summary.TotalPlays;

@@ -353,17 +353,59 @@ namespace VK_UI3.Services
 
                 string sql = $@"
                     SELECT 
-                        Artist, 
-                        SUM(ListenedSeconds) as TotalSeconds, 
-                        COUNT(DISTINCT AudioId) as TracksCount, 
+                        AudioId,
+                        OwnerId,
+                        MAX(Artist) as Artist,
+                        MAX(ThumbnailUrl) as ThumbnailUrl,
+                        SUM(ListenedSeconds) as TotalSeconds,
                         SUM(PlayCount) as TotalPlays
                     FROM ListeningStats
                     {whereClause}
-                    GROUP BY LOWER(Artist)
-                    ORDER BY TotalSeconds DESC
-                    LIMIT {limit}";
+                    GROUP BY AudioId, OwnerId";
 
-                return db.Query<ArtistStatSummary>(sql);
+                var rows = db.Query<TrackStatSummary>(sql);
+                var splitRegex = new System.Text.RegularExpressions.Regex(@"\s*(?:,|&|×|\bfeat\.?|\bft\.?|при\s+уч\.?)\s*", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                var map = new Dictionary<string, (string displayName, long seconds, int plays, HashSet<long> audioIds, string thumbUrl, long bestThumbSeconds)>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var row in rows)
+                {
+                    if (string.IsNullOrWhiteSpace(row.Artist)) continue;
+                    var parts = splitRegex.Split(row.Artist)
+                        .Select(p => p.Trim())
+                        .Where(p => p.Length > 0)
+                        .Distinct(StringComparer.OrdinalIgnoreCase);
+
+                    foreach (var name in parts)
+                    {
+                        if (!map.TryGetValue(name, out var entry))
+                        {
+                            entry = (name, 0, 0, new HashSet<long>(), "", -1);
+                        }
+                        entry.seconds += row.TotalSeconds;
+                        entry.plays += row.TotalPlays;
+                        entry.audioIds.Add(row.AudioId);
+                        if (!string.IsNullOrWhiteSpace(row.ThumbnailUrl) && row.TotalSeconds > entry.bestThumbSeconds)
+                        {
+                            entry.thumbUrl = row.ThumbnailUrl;
+                            entry.bestThumbSeconds = row.TotalSeconds;
+                        }
+                        map[name] = entry;
+                    }
+                }
+
+                return map.Values
+                    .OrderByDescending(v => v.seconds)
+                    .Take(limit)
+                    .Select(v => new ArtistStatSummary
+                    {
+                        Artist = v.displayName,
+                        ThumbnailUrl = v.thumbUrl,
+                        TotalSeconds = v.seconds,
+                        TracksCount = v.audioIds.Count,
+                        TotalPlays = v.plays
+                    })
+                    .ToList();
             }
             catch (Exception ex)
             {

@@ -539,6 +539,23 @@
 				</Button>
 
 				<Button
+					x:Name="AudioDeviceBTN"
+					Grid.Column="0"
+					Width="32"
+					Height="32"
+					Padding="0"
+					Background="Transparent"
+					AutomationProperties.Name="Устройство вывода звука">
+					<FontIcon Glyph="&#xE7F5;" FontSize="14" />
+					<ToolTipService.ToolTip>
+						<ToolTip Content="Устройство вывода звука" />
+					</ToolTipService.ToolTip>
+					<Button.Flyout>
+						<MenuFlyout x:Name="AudioDeviceFlyout" Opening="AudioDeviceFlyout_Opening" />
+					</Button.Flyout>
+				</Button>
+
+				<Button
 					Grid.Column="0"
 					Width="32"
 					Height="32"

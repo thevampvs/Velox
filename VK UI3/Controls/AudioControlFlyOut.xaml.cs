@@ -278,6 +278,22 @@ namespace VK_UI3.Controls
 
         public ExtendedAudio dataTrack { get; set; }
 
+        private void PlayNextItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (dataTrack != null)
+            {
+                VK_UI3.Services.MediaPlayerService.EnqueuePlayNext(dataTrack);
+            }
+        }
+
+        private void AddToQueueItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (dataTrack != null)
+            {
+                VK_UI3.Services.MediaPlayerService.EnqueueAddToQueue(dataTrack);
+            }
+        }
+
 
         private void EditTrack_Click(object sender, RoutedEventArgs e)
         {

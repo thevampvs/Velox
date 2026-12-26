@@ -940,7 +940,7 @@ namespace VK_UI3.VKs.IVK
         /// <summary>
         /// Заполняет и перемешивает список
         /// </summary>
-        public void FillAndShuffleList()
+        public void FillAndShuffleList(bool preserveCurrentTrack = true)
         {
             int trackCount = countTracks == -1 ? listAudio.Count : (int)countTracks;
             if (trackCount <= 0) return;
@@ -961,11 +961,24 @@ namespace VK_UI3.VKs.IVK
             }
             
             // Находим индекс текущего трека в перемешанном списке
-            if (currentTrack.HasValue)
+            if (preserveCurrentTrack && currentTrack.HasValue)
             {
                 int currentTrackIndex = shuffleList.IndexOf((int)currentTrack.Value);
                 currentTrack = currentTrackIndex != -1 ? currentTrackIndex : 0;
             }
+            else
+            {
+                currentTrack = 0;
+            }
+        }
+
+        public void StartFreshShuffle()
+        {
+            shuffle = true;
+            currentTrack = null;
+            FillAndShuffleList(preserveCurrentTrack: false);
+            NotifyOnListUpdate();
+            _ = EnsureUpcomingBufferAsync(ShuffleRollingWindowSize, forceFullWindow: true);
         }
         
         ///summary>

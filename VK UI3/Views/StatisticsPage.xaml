@@ -30,7 +30,17 @@
         </Style>
     </Page.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <Grid>
+        <Grid
+            x:Name="WrappedRenderHost"
+            Width="720"
+            Height="900"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            IsHitTestVisible="False"
+            Opacity="0.001" />
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="28,20,28,40" Spacing="24">
 
             <!-- Верхняя панель: Заголовок и выбор периода -->
@@ -63,6 +73,17 @@
                         <ComboBoxItem Content="За неделю" Tag="Week" />
                         <ComboBoxItem Content="Сегодня" Tag="Today" />
                     </ComboBox>
+
+                    <Button
+                        x:Name="ExportWrappedButton"
+                        Click="ExportWrappedButton_Click"
+                        ToolTipService.ToolTip="Сохранить карточку итогов Velox Wrapped в PNG"
+                        Padding="10,6">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE72D;" FontSize="14" />
+                            <TextBlock x:Name="ExportWrappedText" Text="Карточка" FontSize="12" />
+                        </StackPanel>
+                    </Button>
 
                     <Button
                         x:Name="RefreshButton"
@@ -378,6 +399,7 @@
                                         <Grid ColumnSpacing="12">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="28" />
+                                                <ColumnDefinition Width="38" />
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
@@ -392,8 +414,29 @@
                                                 HorizontalAlignment="Center"
                                                 VerticalAlignment="Center" />
 
+                                            <!-- Круглая обложка артиста -->
+                                            <Border
+                                                Grid.Column="1"
+                                                Width="38"
+                                                Height="38"
+                                                CornerRadius="19"
+                                                Background="#22FFFFFF"
+                                                VerticalAlignment="Center">
+                                                <Grid>
+                                                    <FontIcon
+                                                        Glyph="&#xE77B;"
+                                                        FontSize="16"
+                                                        Opacity="0.5"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center" />
+                                                    <Image
+                                                        Source="{Binding ThumbnailUrl}"
+                                                        Stretch="UniformToFill" />
+                                                </Grid>
+                                            </Border>
+
                                             <!-- Имя исполнителя и количество треков -->
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
                                                 <TextBlock
                                                     Text="{Binding Artist}"
                                                     FontFamily="{StaticResource VKSansDemiBold}"
@@ -408,7 +451,7 @@
 
                                             <!-- Время -->
                                             <TextBlock
-                                                Grid.Column="2"
+                                                Grid.Column="3"
                                                 Text="{Binding FormattedTime}"
                                                 FontWeight="SemiBold"
                                                 FontSize="13"
@@ -440,5 +483,6 @@
             </Grid>
 
         </StackPanel>
-    </ScrollViewer>
+        </ScrollViewer>
+    </Grid>
 </Page>

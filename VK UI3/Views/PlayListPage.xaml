@@ -295,11 +295,21 @@
 							AutomationProperties.HelpText="Общее количество треков в плейлисте" />
 					</StackPanel>
 
+					<Grid
+						Margin="0,10,0,0"
+						ColumnSpacing="10"
+						Background="{ThemeResource LayerOnAccentAcrylicFillColorDefault}"
+						CornerRadius="4">
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="*" />
+							<ColumnDefinition Width="Auto" />
+						</Grid.ColumnDefinitions>
 					<GridView
 						x:Name="stackPanel"
-						Margin="0,10,0,0"
+						Grid.Column="0"
+						Margin="0"
 						Padding="10,5,5,2"
-						Background="{ThemeResource LayerOnAccentAcrylicFillColorDefault}"
+						Background="Transparent"
 						CornerRadius="4"
 						RenderTransformOrigin="0.5,0.5"
 						SelectionMode="None"
@@ -449,6 +459,33 @@
 						</Button>
 					</GridView>
 
+						<!-- Быстрый фильтр справа в полосе действий -->
+						<StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,10,0">
+							<TextBox
+								x:Name="PlaylistFilterBox"
+								Width="220"
+								PlaceholderText="Поиск по трекам..."
+								TextChanged="PlaylistFilterBox_TextChanged"
+								KeyDown="PlaylistFilterBox_KeyDown"
+								ToolTipService.ToolTip="Быстрый поиск внутри открытого плейлиста. Esc — очистить." />
+							<Button
+								x:Name="ClearFilterBtn"
+								Width="32"
+								Height="32"
+								Padding="0"
+								Click="ClearFilterBtn_Click"
+								ToolTipService.ToolTip="Очистить поиск"
+								Visibility="Collapsed">
+								<FontIcon Glyph="&#xE711;" FontSize="11" />
+							</Button>
+							<TextBlock
+								x:Name="FilterCountText"
+								VerticalAlignment="Center"
+								Opacity="0.7"
+								FontSize="12"
+								Visibility="Collapsed" />
+						</StackPanel>
+					</Grid>
 
 				</StackPanel>
 			</Grid>

@@ -12,11 +12,25 @@
         RequestedTheme="Dark"
         CornerRadius="0"
         Background="#FF161616"
-        BorderThickness="0"
+        BorderThickness="1"
+        BorderBrush="#33FFFFFF"
         PointerPressed="RootBorder_PointerPressed"
         PointerMoved="RootBorder_PointerMoved"
         PointerReleased="RootBorder_PointerReleased"
-        PointerCaptureLost="RootBorder_PointerCaptureLost">
+        PointerCaptureLost="RootBorder_PointerCaptureLost"
+        PointerEntered="RootBorder_PointerEntered"
+        PointerExited="RootBorder_PointerExited">
+
+        <Grid>
+            <Image x:Name="BgCoverImg" Stretch="UniformToFill" Opacity="0.24" IsHitTestVisible="False" />
+            <Rectangle x:Name="BgCoverScrim" IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#CC121216" Offset="0" />
+                        <GradientStop Color="#E6101014" Offset="1" />
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
 
         <Grid Padding="10,8,10,6">
             <Grid.RowDefinitions>
@@ -53,6 +67,10 @@
                     <TextBlock x:Name="ArtistText" Text="—"
                                FontSize="11" Foreground="#AAFFFFFF"
                                TextTrimming="CharacterEllipsis" MaxLines="1" Margin="0,2,0,0" />
+                    <TextBlock x:Name="MiniLyricText" Text=""
+                               FontSize="10" Foreground="#CCFFFFFF"
+                               TextTrimming="CharacterEllipsis" MaxLines="1" Margin="0,2,0,0"
+                               Visibility="Collapsed" />
                 </StackPanel>
 
                 <!-- Правая колонка: верхние кнопки (развернуть/закрыть) и нижние (плей/переключение/лайк) -->
@@ -110,6 +128,7 @@
                          Foreground="{ThemeResource AccentAAFillColorDefaultBrush}"
                          Background="#22FFFFFF" BorderThickness="0"
                          Margin="0,4,0,0" IsHitTestVisible="False" />
+        </Grid>
         </Grid>
     </Border>
 </Window>
