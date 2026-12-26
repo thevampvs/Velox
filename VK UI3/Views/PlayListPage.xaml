@@ -459,8 +459,20 @@
 						</Button>
 					</GridView>
 
-						<!-- Быстрый фильтр справа в полосе действий -->
+						<!-- Быстрая сортировка и фильтр справа в полосе действий -->
 						<StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,10,0">
+							<ComboBox
+								x:Name="PlaylistSortCombo"
+								MinWidth="176"
+								SelectedIndex="0"
+								SelectionChanged="PlaylistSortCombo_SelectionChanged"
+								ToolTipService.ToolTip="Сортировка треков в открытом списке">
+								<ComboBoxItem Content="По умолчанию" Tag="default" />
+								<ComboBoxItem Content="Сначала старые" Tag="reverse" />
+								<ComboBoxItem Content="По артисту" Tag="artist" />
+								<ComboBoxItem Content="По названию" Tag="title" />
+								<ComboBoxItem Content="По длительности" Tag="duration" />
+							</ComboBox>
 							<TextBox
 								x:Name="PlaylistFilterBox"
 								Width="220"

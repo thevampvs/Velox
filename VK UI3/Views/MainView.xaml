@@ -461,18 +461,31 @@
                                 FontWeight="Medium"
                                 Opacity="0.9" />
                         </Border>
-                        <Button
-                            Grid.Column="2"
-                            Width="34"
-                            Height="34"
-                            Padding="0"
-                            CornerRadius="17"
-                            Background="#18FFFFFF"
-                            BorderThickness="0"
-                            Click="CloseNowPlayingQueue_Click"
-                            ToolTipService.ToolTip="Закрыть очередь">
-                            <FontIcon Glyph="&#xE711;" FontSize="13" />
-                        </Button>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Button
+                                x:Name="ClearManualQueueBtn"
+                                Height="30"
+                                Padding="10,0"
+                                CornerRadius="10"
+                                Background="#22FFFFFF"
+                                BorderThickness="0"
+                                Click="ClearManualQueueBtn_Click"
+                                ToolTipService.ToolTip="Очистить вручную добавленные треки"
+                                Visibility="Collapsed">
+                                <TextBlock Text="Очистить" FontSize="11" />
+                            </Button>
+                            <Button
+                                Width="34"
+                                Height="34"
+                                Padding="0"
+                                CornerRadius="17"
+                                Background="#18FFFFFF"
+                                BorderThickness="0"
+                                Click="CloseNowPlayingQueue_Click"
+                                ToolTipService.ToolTip="Закрыть очередь">
+                                <FontIcon Glyph="&#xE711;" FontSize="13" />
+                            </Button>
+                        </StackPanel>
                     </Grid>
                     <ScrollViewer
                         Grid.Row="1"
@@ -541,18 +554,30 @@
                                                     MaxLines="1"
                                                     TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
-                                            <Border
-                                                Grid.Column="2"
-                                                VerticalAlignment="Center"
-                                                Padding="9,4"
-                                                CornerRadius="8"
-                                                Background="#18FFFFFF">
-                                                <TextBlock
-                                                    FontSize="12"
-                                                    FontWeight="Medium"
-                                                    Opacity="0.85"
-                                                    Text="{Binding IndexDisplay}" />
-                                            </Border>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="2" Visibility="{Binding ManualActionsVisibility}">
+                                                    <Button Width="24" Height="24" Padding="0" CornerRadius="6" Background="#1EFFFFFF" BorderThickness="0" Click="MainQueueMoveUp_Click" ToolTipService.ToolTip="Выше">
+                                                        <FontIcon Glyph="&#xE70E;" FontSize="9" />
+                                                    </Button>
+                                                    <Button Width="24" Height="24" Padding="0" CornerRadius="6" Background="#1EFFFFFF" BorderThickness="0" Click="MainQueueMoveDown_Click" ToolTipService.ToolTip="Ниже">
+                                                        <FontIcon Glyph="&#xE70D;" FontSize="9" />
+                                                    </Button>
+                                                    <Button Width="24" Height="24" Padding="0" CornerRadius="6" Background="#28FF5555" BorderThickness="0" Click="MainQueueRemove_Click" ToolTipService.ToolTip="Удалить из очереди">
+                                                        <FontIcon Glyph="&#xE711;" FontSize="9" />
+                                                    </Button>
+                                                </StackPanel>
+                                                <Border
+                                                    VerticalAlignment="Center"
+                                                    Padding="9,4"
+                                                    CornerRadius="8"
+                                                    Background="#18FFFFFF">
+                                                    <TextBlock
+                                                        FontSize="12"
+                                                        FontWeight="Medium"
+                                                        Opacity="0.85"
+                                                        Text="{Binding IndexDisplay}" />
+                                                </Border>
+                                            </StackPanel>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

@@ -685,6 +685,7 @@ namespace VK_UI3.Views
 
             public long RealIndex { get; init; }
             public int ManualQueueIndex { get; init; } = -1;
+            public Visibility ManualActionsVisibility => ManualQueueIndex >= 0 ? Visibility.Visible : Visibility.Collapsed;
             public ExtendedAudio? Track { get; set; }
             public bool IsPlaceholder { get; set; }
             public bool IsCurrent { get; init; }
@@ -1246,8 +1247,47 @@ namespace VK_UI3.Views
             }
         }
 
+        private void FsQueueMoveUp_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is FullScreenQueueItem item && item.ManualQueueIndex > 0)
+            {
+                VK_UI3.Services.MediaPlayerService.MoveManualQueueItem(item.ManualQueueIndex, item.ManualQueueIndex - 1);
+                _ = RefreshFullScreenQueueAsync();
+            }
+        }
+
+        private void FsQueueMoveDown_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is FullScreenQueueItem item && item.ManualQueueIndex >= 0)
+            {
+                VK_UI3.Services.MediaPlayerService.MoveManualQueueItem(item.ManualQueueIndex, item.ManualQueueIndex + 1);
+                _ = RefreshFullScreenQueueAsync();
+            }
+        }
+
+        private void FsQueueRemove_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is FullScreenQueueItem item && item.ManualQueueIndex >= 0)
+            {
+                VK_UI3.Services.MediaPlayerService.RemoveFromManualQueue(item.ManualQueueIndex);
+                _ = RefreshFullScreenQueueAsync();
+            }
+        }
+
+        private static Button? FindFsQueueAncestorButton(DependencyObject obj)
+        {
+            while (obj != null)
+            {
+                if (obj is Button b) return b;
+                obj = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(obj);
+            }
+            return null;
+        }
+
         private void FullScreenQueueItem_Tapped(object sender, TappedRoutedEventArgs e)
         {
+            if (e.OriginalSource is DependencyObject src && FindFsQueueAncestorButton(src) != null)
+                return;
             if ((sender as FrameworkElement)?.DataContext is FullScreenQueueItem item)
             {
                 if (item.IsCurrent && VK_UI3.Services.MediaPlayerService.MediaPlayer != null)

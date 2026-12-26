@@ -278,6 +278,39 @@
                         <Border>
                             <local:DisableDiscordIntegration ToolTipService.ToolTip="Отключает передачу текущего трека в статус Discord Rich Presence." AutomationProperties.HelpText="Отключает отображение информации о воспроизводимой музыке в статусе Discord" AutomationProperties.Name="Отключить интеграцию с Discord" />
                         </Border>
+                        <Border>
+                            <StackPanel Spacing="10">
+                                <TextBlock FontWeight="SemiBold" Text="Настройки статуса Discord RPC" />
+                                <ToggleSwitch
+                                    x:Name="discordShowCoverToggle"
+                                    Header="Показывать обложку трека"
+                                    OnContent="Включено"
+                                    OffContent="Выключено"
+                                    Toggled="DiscordRpcSetting_Toggled"
+                                    ToolTipService.ToolTip="Передаёт обложку текущего трека в большую картинку статуса Discord." />
+                                <ToggleSwitch
+                                    x:Name="discordShowTimestampToggle"
+                                    Header="Показывать таймер прогресса"
+                                    OnContent="Включено"
+                                    OffContent="Выключено"
+                                    Toggled="DiscordRpcSetting_Toggled"
+                                    ToolTipService.ToolTip="Отображает сколько времени прошло и осталось до конца трека." />
+                                <ToggleSwitch
+                                    x:Name="discordShowButtonToggle"
+                                    Header="Показывать кнопку «Слушать в ВК»"
+                                    OnContent="Включено"
+                                    OffContent="Выключено"
+                                    Toggled="DiscordRpcSetting_Toggled"
+                                    ToolTipService.ToolTip="Добавляет в статус кнопку-ссылку на текущий трек во ВКонтакте." />
+                                <ToggleSwitch
+                                    x:Name="discordHideOnPauseToggle"
+                                    Header="Скрывать статус на паузе"
+                                    OnContent="Включено"
+                                    OffContent="Выключено"
+                                    Toggled="DiscordRpcSetting_Toggled"
+                                    ToolTipService.ToolTip="Очищает статус в Discord, когда музыка поставлена на паузу." />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Expander.Content>
             </Expander>

@@ -43,6 +43,15 @@ namespace VK_UI3.Views.Settings
             if (miniPlayerAutoFadeToggle != null)
                 miniPlayerAutoFadeToggle.IsOn = (SettingsTable.GetSetting("miniPlayerAutoFade", "0")?.settingValue ?? "0") == "1";
 
+            if (discordShowCoverToggle != null)
+                discordShowCoverToggle.IsOn = (SettingsTable.GetSetting("discordShowCover", "1")?.settingValue ?? "1") == "1";
+            if (discordShowTimestampToggle != null)
+                discordShowTimestampToggle.IsOn = (SettingsTable.GetSetting("discordShowTimestamp", "1")?.settingValue ?? "1") == "1";
+            if (discordShowButtonToggle != null)
+                discordShowButtonToggle.IsOn = (SettingsTable.GetSetting("discordShowButton", "1")?.settingValue ?? "1") == "1";
+            if (discordHideOnPauseToggle != null)
+                discordHideOnPauseToggle.IsOn = (SettingsTable.GetSetting("discordHideOnPause", "0")?.settingValue ?? "0") == "1";
+
             // Устанавливаем начальные значения текста
             UpdateMaxDownloadsText();
             UpdateMaxFilesText();
@@ -245,6 +254,21 @@ namespace VK_UI3.Views.Settings
                 SettingsTable.SetSetting("miniPlayerAutoFade", miniPlayerAutoFadeToggle.IsOn ? "1" : "0");
 
             MiniPlayerWindow.CurrentInstance?.ApplySettings();
+        }
+
+        private void DiscordRpcSetting_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (!_isLoaded) return;
+            if (discordShowCoverToggle != null)
+                SettingsTable.SetSetting("discordShowCover", discordShowCoverToggle.IsOn ? "1" : "0");
+            if (discordShowTimestampToggle != null)
+                SettingsTable.SetSetting("discordShowTimestamp", discordShowTimestampToggle.IsOn ? "1" : "0");
+            if (discordShowButtonToggle != null)
+                SettingsTable.SetSetting("discordShowButton", discordShowButtonToggle.IsOn ? "1" : "0");
+            if (discordHideOnPauseToggle != null)
+                SettingsTable.SetSetting("discordHideOnPause", discordHideOnPauseToggle.IsOn ? "1" : "0");
+
+            VK_UI3.DiscordRPC.DiscordRichPresenceManager.CurrentInstance?.RefreshPresence();
         }
 
         private void SeedDevStatsButton_Click(object sender, RoutedEventArgs e)

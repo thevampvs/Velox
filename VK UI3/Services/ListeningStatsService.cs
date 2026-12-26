@@ -583,6 +583,124 @@ namespace VK_UI3.Services
             }
         }
 
+        public sealed class ListeningInsights
+        {
+            public int StreakDays { get; set; }
+            public long AvgSecondsPerDay { get; set; }
+            public string MoodLabel { get; set; } = "—";
+            public string PeakHourLabel { get; set; } = "—";
+            public string TopStyleLabel { get; set; } = "Разное";
+            public long[] WeekdaySeconds { get; set; } = new long[7]; // Пн..Вс
+            public string ActiveDayLabel { get; set; } = "—";
+        }
+
+        public static ListeningInsights GetListeningInsights(StatsPeriod period)
+        {
+            var result = new ListeningInsights();
+            try
+            {
+                var db = DatabaseHandler.getConnect();
+                string filterDate = GetDateFilter(period);
+                string whereClause = string.IsNullOrEmpty(filterDate)
+                    ? ""
+                    : $"WHERE DateString >= '{filterDate}'";
+
+                var records = db.Query<ListeningStatsRecord>($"SELECT * FROM ListeningStats {whereClause}");
+                if (records.Count == 0) return result;
+
+                var byDate = new Dictionary<string, long>();
+                var byHour = new long[24];
+                var styles = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var r in records)
+                {
+                    if (!string.IsNullOrEmpty(r.DateString))
+                    {
+                        byDate[r.DateString] = byDate.GetValueOrDefault(r.DateString) + r.ListenedSeconds;
+                        if (DateTime.TryParse(r.DateString, out var dt))
+                        {
+                            int dow = ((int)dt.DayOfWeek + 6) % 7; // Mon=0..Sun=6
+                            result.WeekdaySeconds[dow] += r.ListenedSeconds;
+                        }
+                    }
+
+                    int hour = r.LastListenedAt.Hour;
+                    if (hour >= 0 && hour < 24) byHour[hour] += r.ListenedSeconds;
+
+                    string title = (r.Title ?? "").ToLowerInvariant();
+                    string style =
+                        (title.Contains("slowed") || title.Contains("sped up") || title.Contains("speed up") || title.Contains("reverb")) ? "Slowed / Sped Up" :
+                        (title.Contains("phonk") || title.Contains("фонк") || title.Contains("drift") || title.Contains("montagem")) ? "Phonk / Drift" :
+                        (title.Contains("hardtekk") || title.Contains("techno") || title.Contains("rave") || title.Contains("tek")) ? "Hardtekk / Techno" :
+                        (title.Contains("remix") || title.Contains("ремикс") || title.Contains("mashup") || title.Contains("bass")) ? "Remix / Bass" :
+                        (title.Contains("chill") || title.Contains("lofi") || title.Contains("lo-fi") || title.Contains("acoustic")) ? "Chill / Lo-Fi" :
+                        "Основной вайб";
+                    styles[style] = styles.GetValueOrDefault(style) + r.ListenedSeconds;
+                }
+
+                // Avg per active day
+                if (byDate.Count > 0)
+                {
+                    result.AvgSecondsPerDay = byDate.Values.Sum() / byDate.Count;
+                }
+
+                // Streak (consecutive days ending today or yesterday)
+                var allDates = db.Query<ListeningStatsRecord>("SELECT DISTINCT DateString FROM ListeningStats")
+                    .Select(x => DateTime.TryParse(x.DateString, out var d) ? d.Date : (DateTime?)null)
+                    .Where(d => d.HasValue)
+                    .Select(d => d!.Value)
+                    .ToHashSet();
+
+                int streak = 0;
+                var cursor = DateTime.Now.Date;
+                if (!allDates.Contains(cursor)) cursor = cursor.AddDays(-1);
+                while (allDates.Contains(cursor))
+                {
+                    streak++;
+                    cursor = cursor.AddDays(-1);
+                }
+                result.StreakDays = streak;
+
+                // Peak hour & Mood
+                int peakHour = 0;
+                long peakSec = -1;
+                for (int h = 0; h < 24; h++)
+                {
+                    if (byHour[h] > peakSec)
+                    {
+                        peakSec = byHour[h];
+                        peakHour = h;
+                    }
+                }
+                result.PeakHourLabel = $"{peakHour:00}:00–{(peakHour + 1) % 24:00}:00";
+                result.MoodLabel = peakHour switch
+                {
+                    >= 0 and < 6 => "Ночной слушатель",
+                    >= 6 and < 12 => "Утренний драйв",
+                    >= 12 and < 18 => "Дневной поток",
+                    _ => "Вечерний вайб"
+                };
+
+                // Most active weekday
+                string[] dayNames = { "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье" };
+                int bestDow = 0;
+                for (int i = 1; i < 7; i++)
+                {
+                    if (result.WeekdaySeconds[i] > result.WeekdaySeconds[bestDow]) bestDow = i;
+                }
+                result.ActiveDayLabel = dayNames[bestDow];
+
+                // Top style
+                var topStyle = styles.OrderByDescending(kv => kv.Value).FirstOrDefault();
+                result.TopStyleLabel = !string.IsNullOrEmpty(topStyle.Key) ? topStyle.Key : "Основной вайб";
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[ListeningStatsService] GetListeningInsights error: {ex.Message}");
+            }
+            return result;
+        }
+
         #endregion
 
         private static string? GetCoverUrl(ExtendedAudio track)

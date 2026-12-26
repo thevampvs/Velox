@@ -140,38 +140,51 @@ namespace VK_UI3.Views
                 bgBrush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, 11, 11, 16), Offset = 0.52 });
                 bgBrush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, (byte)(accent.R * 0.22 + 8), (byte)(accent.G * 0.22 + 8), (byte)(accent.B * 0.22 + 16)), Offset = 1.0 });
 
-                var layer = new Grid();
+                var layer = new Grid
+                {
+                    Width = 720,
+                    Height = 960,
+                    Clip = new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, 720, 960) }
+                };
 
-                // Декоративные неоновые орбы на фоне
+                // Декоративные неоновые орбы внутри строго обрезанного Canvas 720x960
+                var orbCanvas = new Canvas
+                {
+                    Width = 720,
+                    Height = 960,
+                    IsHitTestVisible = false,
+                    Clip = new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, 720, 960) }
+                };
+
                 var orb1 = new Microsoft.UI.Xaml.Shapes.Ellipse
                 {
                     Width = 380,
                     Height = 380,
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    VerticalAlignment = VerticalAlignment.Top,
-                    Margin = new Thickness(0, -110, -110, 0),
                     Opacity = 0.35
                 };
                 var orb1Brush = new RadialGradientBrush();
                 orb1Brush.GradientStops.Add(new GradientStop { Color = accent, Offset = 0 });
                 orb1Brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, accent.R, accent.G, accent.B), Offset = 1 });
                 orb1.Fill = orb1Brush;
-                layer.Children.Add(orb1);
+                Canvas.SetLeft(orb1, 450);
+                Canvas.SetTop(orb1, -110);
+                orbCanvas.Children.Add(orb1);
 
                 var orb2 = new Microsoft.UI.Xaml.Shapes.Ellipse
                 {
                     Width = 340,
                     Height = 340,
-                    HorizontalAlignment = HorizontalAlignment.Left,
-                    VerticalAlignment = VerticalAlignment.Bottom,
-                    Margin = new Thickness(-120, 0, 0, -90),
                     Opacity = 0.28
                 };
                 var orb2Brush = new RadialGradientBrush();
                 orb2Brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(255, (byte)Math.Min(255, accent.B + 40), (byte)Math.Min(255, accent.R / 2 + 40), accent.G), Offset = 0 });
                 orb2Brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, 0, 0, 0), Offset = 1 });
                 orb2.Fill = orb2Brush;
-                layer.Children.Add(orb2);
+                Canvas.SetLeft(orb2, -120);
+                Canvas.SetTop(orb2, 710);
+                orbCanvas.Children.Add(orb2);
+
+                layer.Children.Add(orbCanvas);
 
                 var root = new StackPanel { Spacing = 18, Margin = new Thickness(38, 34, 38, 28) };
 
@@ -407,9 +420,9 @@ namespace VK_UI3.Views
                     Width = 720,
                     Height = 960,
                     Background = bgBrush,
-                    BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(95, accent.R, accent.G, accent.B)),
-                    BorderThickness = new Thickness(2),
-                    CornerRadius = new CornerRadius(28),
+                    BorderThickness = new Thickness(0),
+                    CornerRadius = new CornerRadius(0),
+                    Clip = new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, 720, 960) },
                     Child = layer
                 };
 
@@ -500,6 +513,7 @@ namespace VK_UI3.Views
                     var totalArtists = ListeningStatsService.GetUniqueArtistsCount(period);
                     var topTracks = ListeningStatsService.GetTopTracks(period, limit);
                     var topArtists = ListeningStatsService.GetTopArtists(period, 50);
+                    var insights = ListeningStatsService.GetListeningInsights(period);
 
                     DispatcherQueue.TryEnqueue(() =>
                     {
@@ -516,6 +530,25 @@ namespace VK_UI3.Views
                             TotalTimeTextBlock.Text = ListeningStatsTimeFormatter.FormatSeconds(totalSeconds);
                             TotalTracksTextBlock.Text = totalTracks.ToString("N0");
                             TotalArtistsTextBlock.Text = totalArtists.ToString("N0");
+
+                            if (StreakTextBlock != null) StreakTextBlock.Text = $"{insights.StreakDays} дн.";
+                            if (AvgDayTextBlock != null) AvgDayTextBlock.Text = ListeningStatsTimeFormatter.FormatSeconds(insights.AvgSecondsPerDay);
+                            if (MoodTextBlock != null) MoodTextBlock.Text = insights.MoodLabel;
+                            if (PeakHourTextBlock != null) PeakHourTextBlock.Text = insights.PeakHourLabel;
+                            if (TopStyleTextBlock != null) TopStyleTextBlock.Text = insights.TopStyleLabel;
+                            if (ActiveDayTextBlock != null) ActiveDayTextBlock.Text = $"Пик: {insights.ActiveDayLabel}";
+
+                            var bars = new[] { BarMon, BarTue, BarWed, BarThu, BarFri, BarSat, BarSun };
+                            long maxDay = insights.WeekdaySeconds.Length > 0 ? Math.Max(1, insights.WeekdaySeconds.Max()) : 1;
+                            var accentBrush = new SolidColorBrush(DynamicAccentService.CurrentAccentColor);
+                            for (int i = 0; i < 7; i++)
+                            {
+                                if (bars[i] == null) continue;
+                                double ratio = (double)insights.WeekdaySeconds[i] / maxDay;
+                                bars[i].Height = Math.Max(6, Math.Round(ratio * 52));
+                                bars[i].Background = accentBrush;
+                                bars[i].Opacity = insights.WeekdaySeconds[i] > 0 ? Math.Clamp(0.35 + ratio * 0.65, 0.35, 1.0) : 0.16;
+                            }
 
                             if (topTracks.Count > 0)
                             {

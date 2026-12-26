@@ -109,6 +109,24 @@ namespace VK_UI3.Services
             if (changed) ManualQueueChanged?.Invoke(null, EventArgs.Empty);
         }
 
+        public static void MoveManualQueueItem(int fromIndex, int toIndex)
+        {
+            bool changed = false;
+            lock (_manualQueueLock)
+            {
+                if (fromIndex >= 0 && fromIndex < _manualQueue.Count &&
+                    toIndex >= 0 && toIndex < _manualQueue.Count &&
+                    fromIndex != toIndex)
+                {
+                    var item = _manualQueue[fromIndex];
+                    _manualQueue.RemoveAt(fromIndex);
+                    _manualQueue.Insert(toIndex, item);
+                    changed = true;
+                }
+            }
+            if (changed) ManualQueueChanged?.Invoke(null, EventArgs.Empty);
+        }
+
         public static void ClearManualQueue()
         {
             bool changed = false;

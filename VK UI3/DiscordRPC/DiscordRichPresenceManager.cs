@@ -25,11 +25,16 @@ namespace VK_UI3.DiscordRPC
         private DateTime _lastUpdate = DateTime.MinValue;
         private CancellationTokenSource _debounceCts;
 
+        public static DiscordRichPresenceManager CurrentInstance { get; private set; }
+
         public DiscordRichPresenceManager()
         {
+            CurrentInstance = this;
             CreateClient();
             InitializeClient();
         }
+
+        public void RefreshPresence() => SchedulePresenceUpdate();
 
         private void CreateClient()
         {
@@ -207,11 +212,22 @@ namespace VK_UI3.DiscordRPC
                         return;
                     }
 
+                    bool hideOnPause = (VK_UI3.DB.SettingsTable.GetSetting("discordHideOnPause", "0")?.settingValue ?? "0") == "1";
+                    if (hideOnPause && !_isPlaying)
+                    {
+                        _client.ClearPresence();
+                        return;
+                    }
+
+                    bool showCover = (VK_UI3.DB.SettingsTable.GetSetting("discordShowCover", "1")?.settingValue ?? "1") == "1";
+                    bool showTimestamp = (VK_UI3.DB.SettingsTable.GetSetting("discordShowTimestamp", "1")?.settingValue ?? "1") == "1";
+                    bool showButton = (VK_UI3.DB.SettingsTable.GetSetting("discordShowButton", "1")?.settingValue ?? "1") == "1";
+
                     string trackTitle = _currentTrack.Length > 128 ? _currentTrack.Substring(0, 125) + "..." : _currentTrack;
                     string artistName = _currentArtist.Length > 128 ? _currentArtist.Substring(0, 125) + "..." : _currentArtist;
 
                     Timestamps timestamps = null;
-                    if (_isPlaying && _mediaPlayer?.PlaybackSession != null)
+                    if (showTimestamp && _isPlaying && _mediaPlayer?.PlaybackSession != null)
                     {
                         var position = _mediaPlayer.PlaybackSession.Position;
                         var duration = _mediaPlayer.PlaybackSession.NaturalDuration;
@@ -234,12 +250,24 @@ namespace VK_UI3.DiscordRPC
                         Timestamps = timestamps,
                         Assets = new Assets
                         {
-                            LargeImageKey = !string.IsNullOrEmpty(_currentCoverUrl) ? _currentCoverUrl : "velox_logo",
+                            LargeImageKey = showCover && !string.IsNullOrEmpty(_currentCoverUrl) ? _currentCoverUrl : "velox_logo",
                             LargeImageText = trackTitle,
                             SmallImageKey = _isPlaying ? "play" : "pause",
                             SmallImageText = _isPlaying ? "Воспроизводится" : "Пауза"
                         }
                     };
+
+                    if (showButton && _currentOwnerId != 0 && _currentAudioId != 0)
+                    {
+                        presence.Buttons = new[]
+                        {
+                            new global::DiscordRPC.Button
+                            {
+                                Label = "Слушать в ВК",
+                                Url = $"https://vk.com/audio{_currentOwnerId}_{_currentAudioId}"
+                            }
+                        };
+                    }
 
                     _client.SetPresence(presence);
                     _lastUpdate = DateTime.UtcNow;
@@ -292,6 +320,7 @@ namespace VK_UI3.DiscordRPC
                 _client?.Dispose();
                 _client = null;
                 _mediaPlayer = null;
+                if (CurrentInstance == this) CurrentInstance = null;
             }
         }
     }

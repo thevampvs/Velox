@@ -1454,6 +1454,7 @@ namespace VK_UI3.Views
 
             public long RealIndex { get; init; }
             public int ManualQueueIndex { get; init; } = -1;
+            public Visibility ManualActionsVisibility => ManualQueueIndex >= 0 ? Visibility.Visible : Visibility.Collapsed;
             public VK_UI3.Helpers.ExtendedAudio Track { get; set; }
             public bool IsPlaceholder { get; set; }
             public bool IsCurrent { get; init; }
@@ -1615,8 +1616,43 @@ namespace VK_UI3.Views
             }
         }
 
+        private void ClearManualQueueBtn_Click(object sender, RoutedEventArgs e)
+        {
+            VK_UI3.Services.MediaPlayerService.ClearManualQueue();
+            if (!PlayNowPanelListCLosed) NavigatePlayNowQueue(VK_UI3.Services.MediaPlayerService.iVKGetAudio);
+        }
+
+        private void MainQueueMoveUp_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is MainQueueItem item && item.ManualQueueIndex > 0)
+            {
+                VK_UI3.Services.MediaPlayerService.MoveManualQueueItem(item.ManualQueueIndex, item.ManualQueueIndex - 1);
+                if (!PlayNowPanelListCLosed) NavigatePlayNowQueue(VK_UI3.Services.MediaPlayerService.iVKGetAudio);
+            }
+        }
+
+        private void MainQueueMoveDown_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is MainQueueItem item && item.ManualQueueIndex >= 0)
+            {
+                VK_UI3.Services.MediaPlayerService.MoveManualQueueItem(item.ManualQueueIndex, item.ManualQueueIndex + 1);
+                if (!PlayNowPanelListCLosed) NavigatePlayNowQueue(VK_UI3.Services.MediaPlayerService.iVKGetAudio);
+            }
+        }
+
+        private void MainQueueRemove_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is MainQueueItem item && item.ManualQueueIndex >= 0)
+            {
+                VK_UI3.Services.MediaPlayerService.RemoveFromManualQueue(item.ManualQueueIndex);
+                if (!PlayNowPanelListCLosed) NavigatePlayNowQueue(VK_UI3.Services.MediaPlayerService.iVKGetAudio);
+            }
+        }
+
         private void MainQueueItem_Tapped(object sender, TappedRoutedEventArgs e)
         {
+            if (e.OriginalSource is DependencyObject src && FindQueueAncestorButton(src) != null)
+                return;
             if ((sender as FrameworkElement)?.DataContext is MainQueueItem item)
             {
                 if (item.IsCurrent && VK_UI3.Services.MediaPlayerService.MediaPlayer != null)
@@ -1655,6 +1691,16 @@ namespace VK_UI3.Views
             if (!string.IsNullOrEmpty(cover) && Uri.TryCreate(cover, UriKind.Absolute, out var uri))
             {
                 return new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(uri) { DecodePixelWidth = 84 };
+            }
+            return null;
+        }
+
+        private static Microsoft.UI.Xaml.Controls.Button FindQueueAncestorButton(DependencyObject obj)
+        {
+            while (obj != null)
+            {
+                if (obj is Microsoft.UI.Xaml.Controls.Button b) return b;
+                obj = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(obj);
             }
             return null;
         }
@@ -1739,6 +1785,12 @@ namespace VK_UI3.Views
 
             _currentMainQueueItems = items;
             MainQueueList.ItemsSource = items;
+            if (ClearManualQueueBtn != null)
+            {
+                ClearManualQueueBtn.Visibility = VK_UI3.Services.MediaPlayerService.GetManualQueueSnapshot().Count > 0
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+            }
             if (MainQueuePlaylistName != null)
             {
                 MainQueuePlaylistName.Text = !string.IsNullOrWhiteSpace(src?.name) ? src.name : "Текущая очередь";

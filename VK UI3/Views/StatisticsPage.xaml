@@ -11,20 +11,20 @@
 
     <Page.Resources>
         <controls:AudioControlFlyOut x:Name="TrackContextFlyout" />
-        <!-- Стили для карточек статистики -->
+        <!-- Стили для карточек статистики в едином стиле Velox -->
         <Style x:Key="StatCardBorderStyle" TargetType="Border">
-            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="Background" Value="{ThemeResource LayerOnAccentAcrylicFillColorDefault}" />
+            <Setter Property="BorderBrush" Value="#1AFFFFFF" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="CornerRadius" Value="12" />
             <Setter Property="Padding" Value="16" />
         </Style>
 
         <Style x:Key="TopPodiumBorderStyle" TargetType="Border">
-            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorSecondaryBrush}" />
-            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="Background" Value="#12FFFFFF" />
+            <Setter Property="BorderBrush" Value="#14FFFFFF" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="12,10" />
             <Setter Property="Margin" Value="0,0,0,8" />
         </Style>
@@ -223,6 +223,86 @@
                             Text="Включите любимую песню"
                             MaxLines="1"
                             TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Аналитика 2.0: Стрик, Среднее, Вайб, Активность по дням недели -->
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1.25*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource StatCardBorderStyle}">
+                    <Grid ColumnSpacing="12" RowSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2">
+                            <TextBlock Text="СЕРИЯ ДНЕЙ" FontSize="10" FontFamily="{StaticResource VKSansMedium}" Opacity="0.6" />
+                            <TextBlock x:Name="StreakTextBlock" Text="0 дн." FontSize="18" FontFamily="{StaticResource VKSansBold}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+                            <TextBlock Text="В СРЕДНЕМ / ДЕНЬ" FontSize="10" FontFamily="{StaticResource VKSansMedium}" Opacity="0.6" />
+                            <TextBlock x:Name="AvgDayTextBlock" Text="0 мин" FontSize="18" FontFamily="{StaticResource VKSansBold}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1" Grid.Column="0" Spacing="2">
+                            <TextBlock Text="НАСТРОЕНИЕ / ПИК" FontSize="10" FontFamily="{StaticResource VKSansMedium}" Opacity="0.6" />
+                            <TextBlock x:Name="MoodTextBlock" Text="—" FontSize="14" FontFamily="{StaticResource VKSansDemiBold}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="PeakHourTextBlock" Text="" FontSize="11" Opacity="0.65" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                            <TextBlock Text="ОСНОВНОЙ СТИЛЬ" FontSize="10" FontFamily="{StaticResource VKSansMedium}" Opacity="0.6" />
+                            <TextBlock x:Name="TopStyleTextBlock" Text="—" FontSize="14" FontFamily="{StaticResource VKSansDemiBold}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="ActiveDayTextBlock" Text="" FontSize="11" Opacity="0.65" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource StatCardBorderStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="АКТИВНОСТЬ ПО ДНЯМ НЕДЕЛИ" FontSize="11" FontFamily="{StaticResource VKSansMedium}" Opacity="0.65" />
+                        <Grid x:Name="WeekdayBarsGrid" Height="74" ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Border x:Name="BarMon" Grid.Column="0" Grid.Row="0" VerticalAlignment="Bottom" Height="6" CornerRadius="5" Background="{ThemeResource AccentAAFillColorDefaultBrush}" />
+                            <Border x:Name="BarTue" Grid.Column="1" Grid.Row="0" VerticalAlignment="Bottom" Height="6" CornerRadius="5" Background="{ThemeResource AccentAAFillColorDefaultBrush}" />
+                            <Border x:Name="BarWed" Grid.Column="2" Grid.Row="0" VerticalAlignment="Bottom" Height="6" CornerRadius="5" Background="{ThemeResource AccentAAFillColorDefaultBrush}" />
+                            <Border x:Name="BarThu" Grid.Column="3" Grid.Row="0" VerticalAlignment="Bottom" Height="6" CornerRadius="5" Background="{ThemeResource AccentAAFillColorDefaultBrush}" />
+                            <Border x:Name="BarFri" Grid.Column="4" Grid.Row="0" VerticalAlignment="Bottom" Height="6" CornerRadius="5" Background="{ThemeResource AccentAAFillColorDefaultBrush}" />
+                            <Border x:Name="BarSat" Grid.Column="5" Grid.Row="0" VerticalAlignment="Bottom" Height="6" CornerRadius="5" Background="{ThemeResource AccentAAFillColorDefaultBrush}" />
+                            <Border x:Name="BarSun" Grid.Column="6" Grid.Row="0" VerticalAlignment="Bottom" Height="6" CornerRadius="5" Background="{ThemeResource AccentAAFillColorDefaultBrush}" />
+
+                            <TextBlock Grid.Column="0" Grid.Row="1" Text="Пн" FontSize="11" Opacity="0.65" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                            <TextBlock Grid.Column="1" Grid.Row="1" Text="Вт" FontSize="11" Opacity="0.65" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                            <TextBlock Grid.Column="2" Grid.Row="1" Text="Ср" FontSize="11" Opacity="0.65" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                            <TextBlock Grid.Column="3" Grid.Row="1" Text="Чт" FontSize="11" Opacity="0.65" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                            <TextBlock Grid.Column="4" Grid.Row="1" Text="Пт" FontSize="11" Opacity="0.65" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                            <TextBlock Grid.Column="5" Grid.Row="1" Text="Сб" FontSize="11" Opacity="0.65" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                            <TextBlock Grid.Column="6" Grid.Row="1" Text="Вс" FontSize="11" Opacity="0.65" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                        </Grid>
                     </StackPanel>
                 </Border>
             </Grid>
